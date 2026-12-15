@@ -91,8 +91,8 @@ Hash-chain rule:
   or if too costly, a copyable verification link + printable card. QR target = verify URL.
 
 ## Links (fill as they go live)
-- Testnet realm: TBD
+- Testnet realm: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen (LIVE, GPAS passed, 15 Des 2026)
 - Mainnet realm: TBD (only if organizer sends GNOT or Naufal orders)
-- GitHub repo: TBD (xkreyss-arch/jejakpanen target)
+- GitHub repo: https://github.com/xkreyss-arch/jejakpanen
 - Demo video: TBD
 - DoraHacks submission: TBD (PM verdict + main-agent verification first)

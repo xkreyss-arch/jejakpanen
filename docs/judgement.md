@@ -143,3 +143,72 @@ Temuan loop revisi (pemilik disarankan ke PM):
 2. Link README placeholder → OPS-LEAD setelah deploy; uji ulang: JUDGE-1 buka
    link verify sendiri tanpa wallet.
 3. Video belum ada → PROD-VISUAL; naskah dari seed-story sudah siap dipakai.
+
+---
+
+## Putaran 1 — 15 Des 2026 ~08:40 WIB (live Onyx, dinilai dari bukti mentah sendiri)
+
+### Bukti yang diperiksa JUDGE-1 sendiri (bukan klaim PM)
+- **gnoweb live via curl**: realm `g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen`
+  menampilkan **4 batch**; 3 demo berlabel DEMO DATA verified 4/4, plus batch nyata
+  `GAYO-2026-01` (Ateng, Aceh Tengah, 420 kg) verified 4/4 dengan 4 aktor berbeda.
+  Halaman `verify/GAYO-2026-01`: **Chain verdict MATCH**, genesis + 4 stage semua
+  MATCH, preimage persis ditampilkan untuk di-hash ulang pihak ketiga, batas
+  tidak-hash-bound (recall overlay, demo label, height) diakui terbuka.
+- **Kode**: realm 1.006 baris, test 1.230 baris / 19 test adversarial bernama
+  (wrong-actor/skip/repeat, duplikat+prefix DEMO-, koin terlampir semua mutator,
+  non-user-call, tamper 16 mutasi, bidi/markdown injection, cap, checksum aktor).
+  JUDGE-1 menjalankan sendiri: `gno test .` → ok; `gno fmt -diff .` → bersih.
+  Mutator: IsUserCall + tolak koin + SeedDemo deployer-only sekali + prefix reserved.
+- **Video**: `video/jejakpanen-demo.mp4` ffprobe 105,2 dtk, 1280×720 h264+aac,
+  caption terbakar. TAPI frame yang diperiksa adalah **ilustrasi slide**, bukan
+  rekaman produk live; hash di frame (7b04…9d55 dll) ilustratif, bukan hash nyata.
+- **Repo publik** github.com/xkreyss-arch/jejakpanen (API: public, 1 commit 945c9ae).
+  Isi HEAD = yang dilihat juri: **README masih menyatakan "deployment pending
+  faucet — not live yet"** (baris 12, 244, 321-326) padahal realm sudah live;
+  frontend `REALM_ADDR` sudah alamat nyata tapi footer masih tag "pending deploy"
+  + "placeholder"; video hanya file di repo, **belum ada link hosting**;
+  frontend **belum ter-hosting** (hanya file); dorahacks-pack 13 placeholder.
+
+### Skor putaran 1 (paket apa adanya bila disubmit sekarang)
+
+| Dimensi | Skor | Alasan berbasis bukti |
+|---|---|---|
+| Technical /40 | **32** | Lolos gerbang 30. Live testnet + GPAS, batch nyata 4 aktor berurutan, VerifyChain+preimage publik tanpa wallet, 19 test adversarial hijau direproduksi, hardening nyata (bidi, checksum, tolak koin). Ditahan: mekanisme inti tetap registry+hash-chain (lebih ringan dari light-client/atomic-swap di field 512), belum mainnet, frontend tidak membaca chain (hanya pembangun link), DocHash menunjuk dokumen off-chain yang tidak ter-hosting sehingga tak bisa dicek juri. |
+| User appeal /20 | **15** | Masalah paham <10 detik, verifikasi tanpa wallet benar-benar bisa dicoba <2 menit, cerita 3 region spesifik, frontend berstruktur bagus. Ditahan: tidak ada URL frontend ter-hosting untuk diklik juri, README menyuruh juri percaya produk BELUM live, belum ada pengguna/partner nyata (aktor batch nyata = kunci tim), jalur onboarding petani/koperasi (gnokey) belum terasa mudah. |
+| Creativity /20 | **15** | Kategori Social/consumer langka (~6%) + spesifik Indonesia (Gayo/Toraja/Kintamani, proses berbeda) + passport/QR + recall permanen + transparansi preimage. Ditahan: ide mentah "provenance supply-chain on-chain" generik; belum ada mekanisme yang hanya bisa ada di proyek ini. |
+| Docs/demo /20 | **13** | **Di bawah gerbang 14.** README 385 baris isinya kuat dan jujur, thumbnail bagus, video 105 dtk ber-caption. Tapi README secara faktual basi ("not live yet") tepat di kalimat pertama yang dibaca juri, TODO-LIVE video/frontend, video slide ilustrasi bukan produk live, tidak ada link video/frontend ter-hosting, 13 placeholder paket submit. Juri menilai paket, bukan niat. |
+| **Total** | **75/100** | **NO-GO terhadap gerbang 85** (dan docs/demo <14). Ini bukan vonis produk jelek — produknya live dan terbukti; paket presentasinya yang belum menjual bukti itu. Plafon putaran 0 (75–84) terbukti akurat: eksekusi inti mencapai batas atas proyeksi, sisa jarak ke 85 ada di presentasi + satu pembeda teknis. |
+
+### Defect konkret terurut dampak
+1. **README menyatakan belum live padahal live** — pembunuh klik pertama juri;
+   menekan docs/demo + appeal sekaligus. Perbaikan menit-an, dampak terbesar.
+2. **Tidak ada URL yang bisa diklik juri untuk frontend & video** (file di repo
+   saja; 13 placeholder dorahacks-pack). Juri tidak membuka file lokal.
+3. **Video slide ilustrasi, bukan produk live** — hash ilustratif; juri yang
+   membandingkan dengan gnoweb akan melihat ketidaksesuaian.
+4. **Frontend tidak membaca chain** — verify-by-code hanya membangun link;
+   tidak ada bukti live di halaman produk sendiri.
+5. **Belum mainnet** (menunggu GNOT organizer — di luar kendali tim; jangan
+   diklaim), DocHash off-chain tak terverifikasi juri, belum ada partner nyata.
+6. SeedDemo privileged tetap titik tanya juri — sudah dimitigasi label/prefix/
+   sekali-jalan dan dijelaskan; pertahankan keterbukaan itu di README final.
+
+### 3 perbaikan prioritas (tercepat menaikkan skor, proyeksi jujur)
+1. **Flip-to-live + hosting + push** (pemilik SUB-WRITER/PROD-LEAD/SUB-LEAD):
+   README status LIVE + link verify GAYO-2026-01 di atas lipatan, hapus tag
+   placeholder frontend, host frontend (GitHub Pages) + upload video berlink
+   publik, isi dorahacks-pack, push. Proyeksi: docs 13→17, appeal 15→16. **+5**
+2. **Video re-cut produk nyata** (PROD-VISUAL): rekam/screenshot gnoweb live
+   (home 4 batch → batch GAYO-2026-01 → verify MATCH + preimage), hash nyata,
+   tetap ≤2 menit ber-caption. Proyeksi: docs 17→18, appeal 16→17. **+2**
+3. **Satu pembeda teknis yang terlihat** (PROD-LEAD/CORE): frontend membaca
+   chain live via RPC (tampilkan status + VerifyChain hasil query nyata di
+   halaman, tanpa wallet) ATAU halaman "try to break it" berisi perintah
+   gnokey siap-tempel untuk juri mencoba attest salah-aktor dan ditolak.
+   Proyeksi: technical 32→34, creativity 15→16. **+3**
+
+Proyeksi setelah ketiganya: 34+17+16+18 = **85 — tepat di gerbang, tanpa margin.**
+Mainnet (bila GNOT tiba) memberi margin technical +1–2. Tanpa perbaikan 1,
+skor tetap ~75 berapa pun bagus produknya. Re-judge wajib dari bukti baru
+(link ter-hosting dibuka JUDGE-1 sendiri) sebelum vonis GO.

@@ -30,7 +30,7 @@ CAPTIONS = [
     "Anyone can check. Scan the QR on the bag — no account, no app install, just a public link.",
     "You get the full timeline, and the chain is recomputed in front of you: hash match.",
     "If something goes wrong, the organizer can recall a batch — permanently, publicly, with a reason. History is never deleted.",
-    "Next: printed QR cards for cooperatives, photo hashes from the field, and mainnet when the community is ready. JejakPanen — trace the harvest.",
+    "Next: QR cards in every cooperative, photo hashes from the field, and mainnet when the community is ready. JejakPanen — trace the harvest.",
 ]
 DURATIONS = [10, 14, 14, 18, 12, 9, 9, 12, 12]  # seconds, total 110 before xfades
 
@@ -57,7 +57,7 @@ def scene1():
     img = bg().convert("RGBA"); d = ImageDraw.Draw(img, "RGBA")
     leaf(img, 1052, 150, 54, 30)
     bean(img, 950, 300, 128, 170, angle_deg=-16)
-    for label, x, y in [("a3f9…c21e", 730, 130), ("7b04…9d55", 1140, 280), ("51cc…f907", 790, 500)]:
+    for label, x, y in [("19b3…8b8a", 730, 130), ("551b…6605", 1140, 280), ("715d…6476", 790, 500)]:
         f = font(MONO_B, 23); tw = d.textlength(label, font=f)
         d.rounded_rectangle([x - tw/2 - 14, y - 20, x + tw/2 + 14, y + 20], radius=12,
                             fill=(24, 14, 10, 235), outline=GOLD, width=2)
@@ -100,9 +100,9 @@ def scene3():
     img = bg().convert("RGBA"); d = ImageDraw.Draw(img, "RGBA")
     title(d, "Register the batch", "One CreateBatch call names everyone up front.")
     card(d, [150, 240, 800, 565])
-    rows = [("Code", "DEMO-GAYO-01"), ("Name", "Gayo Highland Arabica"),
-            ("Region", "Bener Meriah, Aceh"), ("Variety", "Ateng · washed"),
-            ("Harvest", "2026-11-18 · 250 kg"), ("Doc hash", "a3f9c21e…  (sha256)")]
+    rows = [("Code", "DEMO-GAYO-01"), ("Name", "Gayo Highlands Wet-Hulled Lot"),
+            ("Region", "Takengon, Central Aceh"), ("Variety", "Arabica Gayo 1 · wet-hulled"),
+            ("Harvest", "2026-10-18 · 420 kg"), ("Doc hash", "6fe0ae13…e0385  (sha256)")]
     y = 268
     for k, v in rows:
         d.text((195, y), k.upper(), font=font(SANS_B, 21), fill=LEAF)
@@ -122,14 +122,14 @@ def scene3():
 def scene4():
     img = bg().convert("RGBA"); d = ImageDraw.Draw(img, "RGBA")
     title(d, "Four attestations, in order", "Only the actor whose turn it is can sign. No skipping, no repeats.")
-    stages = [("Farmer", "Bener Meriah"), ("Cooperative", "Takengon"),
-              ("Processor", "Washed · dried"), ("Roaster", "Medium roast")]
+    stages = [("Farmer", "Takengon"), ("Cooperative", "Takengon"),
+              ("Processor", "Wet-hulled · ~12%"), ("Roaster", "Jakarta")]
     xs = [210, 470, 730, 990]
     for i in range(3):
         chain_link(d, xs[i] + 52, 330, xs[i + 1] - 52)
     for x, (label, sub) in zip(xs, stages):
         node(d, x, 330, 50, label, sub)
-    notes = ["“Picked ripe, 1,450 m”", "“Received 250 kg”", "“Moisture 11%”", "“Roasted 2026-12-10”"]
+    notes = ["“Picked ripe, ~1,450 m”", "“Received 420 kg”", "“Giling basah, ~12%”", "“First roast logged”"]
     for x, n in zip(xs, notes):
         f = font(SANS, 22)
         d.text((x - d.textlength(n, font=f)/2, 500), n, font=f, fill=GOLD_LIGHT)
@@ -139,20 +139,21 @@ def scene4():
 def scene5():
     img = bg().convert("RGBA"); d = ImageDraw.Draw(img, "RGBA")
     title(d, "Hash-chained, tamper-evident", "Each attestation seals the one before it.")
-    boxes = [("GENESIS", "a3f9…c21e", LEAF), ("FARMER", "7b04…9d55", LEAF),
-             ("CO-OP", "e812…04aa", LEAF), ("ROASTER", "51cc…f907", GOLD)]
-    x = 90
+    boxes = [("GENESIS", "19b3…8b8a", LEAF), ("FARMER", "551b…6605", LEAF),
+             ("CO-OP", "4e2c…c7db", LEAF), ("PROCESSOR", "e681…66fe", LEAF),
+             ("ROASTER", "715d…6476", GOLD)]
+    x = 56
     for i, (label, h, col) in enumerate(boxes):
-        card(d, [x, 280, x + 240, 430], outline=col, width=3)
+        card(d, [x, 280, x + 208, 430], outline=col, width=3)
         d.text((x + 24, 304), label, font=font(SANS_B, 24), fill=col)
         d.text((x + 24, 348), "hash", font=font(SANS, 20), fill=CREAM_DIM)
-        d.text((x + 24, 376), h, font=font(MONO_B, 27), fill=CREAM)
-        if i < 3:
-            d.text((x + 248, 338), "›", font=font(SANS_B, 44), fill=GOLD)
-        x += 288
-    d.text((90, 478), "Edit one note later →", font=font(SANS_B, 30), fill=CREAM)
-    d.text((452, 478), "recomputed hash ≠ stored hash", font=font(MONO_B, 30), fill=RED)
-    d.text((90, 528), "The break is visible to anyone. History is append-only — there is no edit, no delete.",
+        d.text((x + 20, 376), h, font=font(MONO_B, 24), fill=CREAM)
+        if i < 4:
+            d.text((x + 212, 338), "›", font=font(SANS_B, 40), fill=GOLD)
+        x += 238
+    d.text((56, 478), "Edit one note later →", font=font(SANS_B, 30), fill=CREAM)
+    d.text((418, 478), "recomputed hash ≠ stored hash", font=font(MONO_B, 30), fill=RED)
+    d.text((56, 528), "The break is visible to anyone. History is append-only — there is no edit, no delete.",
            font=font(SANS, 26), fill=CREAM_DIM)
     return img
 
@@ -187,10 +188,10 @@ def scene6():
 def scene7():
     img = bg().convert("RGBA"); d = ImageDraw.Draw(img, "RGBA")
     title(d, "The full timeline, recomputed", "verify/DEMO-GAYO-01 — public, on-chain.")
-    rows = [("Farmer", "Bener Meriah · 2026-11-18", "7b04…9d55"),
-            ("Cooperative", "Takengon · received 250 kg", "e812…04aa"),
-            ("Processor", "Washed, moisture 11%", "9d31…77b0"),
-            ("Roaster", "Medium roast · 2026-12-10", "51cc…f907")]
+    rows = [("Farmer", "Takengon · demo timeline 2026-10-18", "551b…6605"),
+            ("Cooperative", "Takengon · received 420 kg", "4e2c…c7db"),
+            ("Processor", "Wet-hulled (giling basah), ~12%", "e681…66fe"),
+            ("Roaster", "Jakarta · demo timeline 2026-11-12", "715d…6476")]
     y = 248
     for label, sub, h in rows:
         d.ellipse([150, y + 6, 182, y + 38], outline=LEAF, width=4)
@@ -219,9 +220,9 @@ def scene8():
     img = bg().convert("RGBA"); d = ImageDraw.Draw(img, "RGBA")
     title(d, "Recall — public and permanent", "Safety without erasing history.")
     card(d, [170, 250, 820, 540])
-    d.text((220, 285), "DEMO-TORAJA-02", font=font(MONO_B, 34), fill=CREAM)
-    d.text((220, 340), "Toraja Sapan · Rantepao", font=font(SANS, 28), fill=CREAM_DIM)
-    d.text((220, 400), "Reason: “Moisture failure found at roastery QC.”",
+    d.text((220, 285), "EXAMPLE BATCH (illustration)", font=font(MONO_B, 30), fill=CREAM)
+    d.text((220, 340), "No live batch is recalled.", font=font(SANS, 25), fill=CREAM_DIM)
+    d.text((220, 400), "Example reason: moisture failure at QC.",
            font=font(SANS, 27), fill=CREAM)
     d.text((220, 462), "Timeline stays readable. Attestations are blocked.",
            font=font(SANS, 25), fill=CREAM_DIM)
@@ -242,7 +243,7 @@ def scene9():
     t = "JejakPanen"
     d.text((640 - d.textlength(t, font=font(SERIF_B, 84))/2, 372), t,
            font=font(SERIF_B, 84), fill=CREAM)
-    items = ["Printed QR cards", "Field photo hashes", "Mainnet, with the community"]
+    items = ["QR cards at scale", "Field photo hashes", "Mainnet, with the community"]
     widths = [d.textlength(i, font=font(SANS_B, 24)) + 34 for i in items]
     x = 640 - (sum(widths) + 36) / 2
     for i, w in zip(items, widths):

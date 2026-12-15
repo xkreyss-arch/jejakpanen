@@ -72,3 +72,14 @@ Instruksi 1 klik untuk Naufal:
 - [ ] Deploy Onyx — menunggu dana + realm hijau
 - [ ] GPAS live + smoke test — menunggu deploy
 - Tx hash: belum ada. Mainnet: TIDAK (tanpa perintah/GNOT organizer). Beli GNOT: TIDAK.
+
+## 7. Deploy Onyx SELESAI (PM fase 2, 15 Des ~08:35 WIB)
+- Saldo faucet terverifikasi: 100000000ugnot (100 GNOT), account 10158.
+- addpkg#1 tx WE4bUUneqNtlmvTcmOjjEqVQLv+ZRmXRJ/1FA0H6uNk= height 1866996, inert; GPAS: deposit butuh 5640800ugnot, cap 5500000 kurang 140800.
+- addpkg#2 (cap 7000000ugnot) tx EuShAq+xGKCEYveMJRVIFW0tmuh/0tpdxTK29yHhjsg= height 1867019, gas used 54036834, GPAS passed, qpkgmeta live.
+- SeedDemo tx gU6PAfEmkOz33OdUeDqDybg+kwStcjLGhTFAZjlw3R8= height 1867031, storage fee 2557200ugnot.
+- CreateBatch GAYO-2026-01 tx j0t9qw7wRAnv32dHxb1TVHrjM6cnLEEhEICaXq8NzH4= height 1867040.
+- Attest: farmer qClRmu8d4WZErPdkgHuVocthM2tJ10FwIuOwW/R6wyg=, coop rlP2m8luls/iLjVsu3o9IL60bNJaGU+2z/IN14ui3Ds=, processor 0hiP7p5OFGJkuoDzP117SaIeVlKo7YxQXrHw8JerQqY=, roaster BQxTfh7/n3ZuJr/Tiu7IaqEhY7/FoCwFcctAex2DJ5o= (height 1867042-1867045).
+- Smoke PASS 7/7. Link: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen
+- Broadcast via bridge lokal 127.0.0.1:26657 CONNECT proxy (GET broadcast 414 untuk tx besar). Bridge dimatikan setelah sesi deploy.
+- Estimasi mainnet dari aktual Onyx: addpkg deposit 5,64 GNOT + fee ~0,054; SeedDemo deposit 2,557 + fee 0,041; batch nyata+4 attest deposit ~0,6-0,9 + fee ~0,06. Total mainnet ~9-9,5 GNOT; siapkan >=11 GNOT bila organizer kirim.

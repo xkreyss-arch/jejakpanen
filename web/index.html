@@ -241,8 +241,6 @@
   .footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:34px}
   .footer-grid ul{list-style:none;margin:0;padding:0}
   .footer-grid li{margin-bottom:9px}
-  .placeholder-tag{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
-    border:1px solid #8a6a45;border-radius:999px;padding:1px 8px;margin-left:7px;color:#f0b95c}
   .fineprint{border-top:1px solid #4a2f18;margin-top:36px;padding-top:20px;font-size:.88rem}
 
   @media (max-width:980px){
@@ -575,7 +573,7 @@
         <div id="passport-content"><!-- filled by script; demo data mirrors docs/seed-story.md --></div>
         <noscript><p>The interactive trail needs JavaScript. The three demo codes are
           DEMO-GAYO-01, DEMO-TORAJA-01, and DEMO-BALI-01 — type one into the
-          verifier below, or open it on gnoweb once the realm address is live.</p></noscript>
+          verifier below, or open it on gnoweb — the realm is live on the Onyx testnet.</p></noscript>
       </div>
     </div>
   </div>
@@ -605,6 +603,8 @@
             <button type="button" data-try-code="DEMO-GAYO-01">DEMO-GAYO-01</button>
             <button type="button" data-try-code="DEMO-TORAJA-01">DEMO-TORAJA-01</button>
             <button type="button" data-try-code="DEMO-BALI-01">DEMO-BALI-01</button>
+            — or the first real (non-demo) batch:
+            <button type="button" data-try-code="GAYO-2026-01">GAYO-2026-01</button>
           </p>
         </form>
         <div class="result" id="verify-result" role="status" aria-live="polite"></div>
@@ -744,34 +744,36 @@
       <div>
         <h3>On-chain &amp; code</h3>
         <ul>
-          <li><a id="footer-realm-link" href="#verify">Realm on Onyx testnet (gnoweb)</a><span class="placeholder-tag" id="footer-realm-tag">pending deploy</span></li>
+          <li><a id="footer-realm-link" href="https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen" rel="noopener">Realm on Onyx testnet (gnoweb)</a></li>
           <li><a href="https://onyx.testnets.gno.land" rel="noopener">Onyx testnet explorer</a></li>
-          <li><a href="https://github.com/xkreyss-arch/jejakpanen" rel="noopener">GitHub repository</a><span class="placeholder-tag">placeholder</span></li>
+          <li><a href="https://github.com/xkreyss-arch/jejakpanen" rel="noopener">GitHub repository</a></li>
           <li><a href="https://gno.land" rel="noopener">Gno.land</a></li>
         </ul>
       </div>
     </div>
     <p class="fineprint">© <span id="year">2026</span> JejakPanen team · Single static page,
       no trackers, no external dependencies — it works opened straight from disk.
-      The realm address is set in one place (<code>REALM_ADDR</code>) when deployment goes live.</p>
+      Live on the Onyx testnet — every gnoweb link on this page is built from one <code>REALM_ADDR</code> constant.</p>
   </div>
 </footer>
 
 <script>
 "use strict";
 /* =====================================================================
-   OPS / PM — DEPLOYMENT SWITCH (the only line to change at go-live):
-   Replace "REPLACE_ME" with the deployer g1 address that owns the realm,
-   e.g. REALM_ADDR = "g1abc...xyz". Every gnoweb link on this page —
-   demo cards, verifier, printable card, footer — is built from this
-   single constant. Realm path: gno.land/r/<REALM_ADDR>/jejakpanen
+   LIVE on Onyx testnet. Every gnoweb link on this page — demo cards,
+   verifier (batch + verify), printable card, footer — is built from
+   this single constant. Realm path: /r/<REALM_ADDR>/jejakpanen,
+   batch page :batch/<CODE>, chain check :verify/<CODE>.
    ===================================================================== */
 const REALM_ADDR = "g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh";
 const GNOWEB_BASE = "https://onyx.testnets.gno.land";
-const REALM_LIVE = REALM_ADDR !== "REPLACE_ME" && REALM_ADDR.length > 0;
 
 function batchUrl(code) {
   return GNOWEB_BASE + "/r/" + REALM_ADDR + "/jejakpanen:batch/" +
+    encodeURIComponent(code);
+}
+function verifyUrl(code) {
+  return GNOWEB_BASE + "/r/" + REALM_ADDR + "/jejakpanen:verify/" +
     encodeURIComponent(code);
 }
 function realmUrl() {
@@ -981,27 +983,8 @@ function verifyCode(raw) {
   }
   const url = batchUrl(code);
   updatePrintCard(code);
-  if (!REALM_LIVE) {
-    showResult("warn", function (box) {
-      box.appendChild(el("strong", null,
-        "Link built for " + code + " — realm deployment pending."));
-      box.appendChild(el("p", null,
-        "The JejakPanen realm address hasn't been set on this page yet " +
-        "(REALM_ADDR is still REPLACE_ME), so this link will go live the " +
-        "moment OPS/PM fill in the deployer address at deployment. " +
-        "The demo trail above shows exactly what the on-chain page will contain."));
-      box.appendChild(el("div", "url", url));
-      const actions = el("div", "result-actions");
-      const copyBtn = el("button", "btn ghost small", "Copy link");
-      copyBtn.type = "button";
-      copyBtn.addEventListener("click", function () { copyText(url, copyBtn); });
-      actions.appendChild(copyBtn);
-      box.appendChild(actions);
-    });
-    return url;
-  }
   showResult("ok", function (box) {
-    box.appendChild(el("strong", null, "Trail found for " + code + "."));
+    box.appendChild(el("strong", null, "Links built for " + code + "."));
     box.appendChild(el("p", null,
       "Open the batch's public timeline on gnoweb — rendered by the realm " +
       "itself from Gno.land's Onyx testnet. If the code doesn't exist, the " +
@@ -1013,6 +996,11 @@ function verifyCode(raw) {
     open.target = "_blank";
     open.rel = "noopener";
     actions.appendChild(open);
+    const verify = el("a", "btn ghost small", "Verify chain step by step ↗");
+    verify.href = verifyUrl(code);
+    verify.target = "_blank";
+    verify.rel = "noopener";
+    actions.appendChild(verify);
     const copyBtn = el("button", "btn ghost small", "Copy link");
     copyBtn.type = "button";
     copyBtn.addEventListener("click", function () { copyText(url, copyBtn); });
@@ -1023,14 +1011,7 @@ function verifyCode(raw) {
 }
 
 function openBatch(code) {
-  if (REALM_LIVE) {
-    window.open(batchUrl(code), "_blank", "noopener");
-    return;
-  }
-  input.value = code;
-  verifyCode(code);
-  document.getElementById("verify").scrollIntoView({ behavior: "smooth" });
-  input.focus({ preventScroll: true });
+  window.open(batchUrl(code), "_blank", "noopener");
 }
 
 if (form) {
@@ -1068,12 +1049,10 @@ if (printBtn) printBtn.addEventListener("click", function () { window.print(); }
 
 /* ---------- Footer realm link + init ---------- */
 const footerRealm = document.getElementById("footer-realm-link");
-const footerTag = document.getElementById("footer-realm-tag");
-if (footerRealm && REALM_LIVE) {
+if (footerRealm) {
   footerRealm.href = realmUrl();
   footerRealm.target = "_blank";
   footerRealm.rel = "noopener";
-  if (footerTag) footerTag.remove();
 }
 document.getElementById("year").textContent = String(new Date().getFullYear());
 selectTab("DEMO-GAYO-01", false);

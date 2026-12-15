@@ -9,18 +9,17 @@ Every attestation is linked to the previous one with a SHA-256 hash chain, so an
 can verify the full journey of a bag of coffee from a single public page or QR code,
 and tampering with any hash-bound field of the recorded history breaks the chain.
 
-> **Status: deployment pending faucet — not live yet.** Built for the Gnome Tavern
-> Hackathon. The deployer address is `g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh`, so the realm path will be
-> `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen` on the Onyx testnet, and the verification links
-> below already point at that address. The realm has **not** been deployed yet:
-> deployment is waiting on Onyx faucet funds (hCaptcha step). Those links will
-> start working only after deployment + demo seeding + smoke test are verified —
-> we do not claim a deployment we have not verified. Repository:
-> https://github.com/xkreyss-arch/jejakpanen
-
-<!-- TODO-LIVE: after OPS confirms deployment (realm live, demo seeded, smoke
-     test passed), remove the "pending faucet" wording above; demo video and
-     DoraHacks links are still TODO-LIVE below. -->
+> **Status: LIVE on the Onyx testnet** (verified 15 Dec 2026, GPAS passed).
+> Built for the Gnome Tavern Hackathon.
+> Realm: [https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen)
+> Realm path: `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen`
+> The three labeled demo batches are seeded on-chain (`SeedDemo`), and a real
+> (non-demo) batch, `GAYO-2026-01`, is registered and verified on the same
+> realm: [batch page](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01) ·
+> [verify page](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01).
+> Repository: https://github.com/xkreyss-arch/jejakpanen
+> Mainnet deployment is not live yet — it follows the organizer's GNOT batch;
+> we do not claim a deployment we have not verified.
 
 ---
 
@@ -115,7 +114,8 @@ Key properties:
   link for any batch code; the same link is what a QR code on a coffee bag points
   to (see [Verifying a batch](#verifying-a-batch)).
 - **Clearly labeled demo data.** Three demo batches (codes prefixed `DEMO-`, a
-  reserved prefix real batches can never use) ship with full timelines and a
+  reserved prefix real batches can never use) are seeded on the live testnet
+  realm with full timelines and a
   visible **DEMO DATA** label, so judges and first-time users can explore the
   whole flow without a wallet. Demo data can never masquerade as a real batch.
   The exact demo batches (fictional people/cooperatives; real regions,
@@ -240,15 +240,15 @@ preimage so anyone can re-hash it with any SHA-256 tool.
 
 1. Take the batch code printed on the bag (for example, `DEMO-GAYO-01`,
    `DEMO-TORAJA-01`, or `DEMO-BALI-01` from the demo cards).
-2. Open the verification page. The realm address is
-   `g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh` (deployment pending faucet — see Status; these links go live
-   only once the realm is deployed and the demo is seeded):
+2. Open the verification page on the live Onyx testnet realm
+   (`g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh`):
 
    ```text
    https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/<CODE>
    ```
 
-   Demo examples (same pending-deployment caveat):
+   Live examples — the real batch
+   [verify `GAYO-2026-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01), and the labeled demo batches:
    [verify `DEMO-GAYO-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01) ·
    [verify `DEMO-TORAJA-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-TORAJA-01) ·
    [verify `DEMO-BALI-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-BALI-01)
@@ -263,8 +263,8 @@ preimage so anyone can re-hash it with any SHA-256 tool.
 counter cards — one static link per batch, no app required to check it. A QR
 asset encoding the `DEMO-GAYO-01` verify URL
 (`https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01`)
-is in `assets/qr-verify.png` / `assets/qr-verify.svg`; like the links above,
-it resolves only after deployment (pending faucet).
+is in `assets/qr-verify.png` / `assets/qr-verify.svg` and resolves to the
+live testnet verify page.
 
 ## Two-minute demo
 
@@ -282,7 +282,9 @@ it resolves only after deployment (pending faucet).
    actor, edit history, attach coins — each is rejected by the realm.
 5. **(2:00)** Close on the QR flow: this link is what goes on a real bag.
 
-<!-- TODO-LIVE: demo video link -->
+**Demo video:** `TODO-LIVE` — public link not published yet. The video itself
+(105 seconds, 3.9 MB) is in this repository at `video/jejakpanen-demo.mp4`;
+a public streaming link will replace this marker once hosting is enabled.
 
 ## Running locally
 
@@ -318,19 +320,19 @@ Testnet reference:
 | What | Link |
 |---|---|
 | GitHub repository | https://github.com/xkreyss-arch/jejakpanen |
-| Onyx testnet realm | **Deployment pending faucet — not live yet.** Path will be `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen` |
-| Batch page example | Pending deployment — https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/DEMO-GAYO-01 |
-| Verify page example | Pending deployment — https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01 |
-| Frontend | `TODO-LIVE` (static file in `web/index.html`; hosting pending) |
-| Demo video | `TODO-LIVE` |
-| DoraHacks submission | `TODO-LIVE` |
+| Onyx testnet realm | **LIVE** (GPAS passed, verified 15 Dec 2026) — https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen |
+| Testnet realm path | `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen` |
+| Real batch `GAYO-2026-01` | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01 · verify: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01 |
+| Demo batch page example | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/DEMO-GAYO-01 |
+| Demo verify page example | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01 |
+| Mainnet realm | Not deployed yet — planned after the organizer's GNOT batch (same deployer key); no link claimed until verified live |
+| Frontend | `TODO-LIVE` (static file in `web/index.html`; public hosting not enabled yet) |
+| Demo video | `TODO-LIVE` (file in repo: `video/jejakpanen-demo.mp4`, 105 s, 3.9 MB; public link pending) |
+| DoraHacks submission | `TODO-LIVE` (not submitted yet) |
 
-The realm address above is the real deployer address and the links are the
-exact URLs that will serve the pages — but the realm itself is **not
-deployed yet** (waiting on Onyx faucet funds via hCaptcha). We will flip
-these rows to "live" only after deployment, demo seeding, and a smoke test
-are verified. A mainnet deployment is planned only if gas funding is
-secured; we will not announce one before it exists.
+The testnet links above are live and verified. A mainnet deployment is
+planned only once gas funding is secured; we will not announce one before
+it exists.
 
 ## Roadmap — retention, realistically
 
@@ -379,7 +381,4 @@ project.
 
 ## License
 
-MIT (intended) — a `LICENSE` file is not in the repository yet and will be
-added before submission; until then, treat the code as all-rights-reserved
-by its authors.
-<!-- TODO-LIVE: add LICENSE file to the public repo, then simplify this. -->
+MIT — see the [`LICENSE`](LICENSE) file in this repository.

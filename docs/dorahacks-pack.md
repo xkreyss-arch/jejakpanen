@@ -2,8 +2,14 @@
 
 > **Status: DRAFT PACK — DO NOT SUBMIT YET.** Final submission only after PM verdict
 > + main-agent verification (QC zero Critical/High, QA pass, Judgement >= 85/100,
-> docs/demo >= 14/20). Prepared by SUB-LEAD, 15 Dec 2026.
-> Every `<<PLACEHOLDER>>` must be replaced with a live, verified link before pasting.
+> docs/demo >= 14/20). Prepared by SUB-LEAD, 15 Dec 2026; updated by Submission &
+> Docs after testnet went live.
+> **Testnet is LIVE** (verified by PM 15 Dec 2026 ~08:35 WIB, GPAS passed):
+> https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen
+> — `SeedDemo` seeded and real batch `GAYO-2026-01` verified on-chain.
+> Remaining `<<PLACEHOLDER>>` values (mainnet, demo-video public link, frontend
+> hosting, team, payout wallet) must be replaced with live, verified values
+> before pasting; see §11.
 > Internal target: submit **16 Dec 2026 07:00 WIB (00:00 UTC)**.
 > Screening cutoff for the final GNOT batch: **16 Dec 2026 01:00 UTC (08:00 WIB)**.
 > Official deadline: **18 Dec 2026 01:00 UTC (08:00 WIB)**.
@@ -40,15 +46,15 @@ JejakPanen is a coffee provenance registry for Indonesian coffee on Gno.land. Ea
 ## 4. Long description / Details (paste into the Details field)
 
 > **Order matters:** when mainnet is live, the first two lines of Details must be
-> exactly the two mainnet lines below (official requirement). Until then keep the
-> testnet lines and swap them in only after the mainnet deployment is verified live.
+> exactly the two mainnet lines (official requirement). Mainnet is **not** live
+> yet, so the paste block below starts with the live testnet lines. Only after
+> the mainnet deployment is verified live, prepend these two lines (and only
+> then): `Mainnet deployment link: <<PLACEHOLDER_MAINNET_GNOWEB_URL>>` /
+> `Mainnet realm or package path: <<PLACEHOLDER_MAINNET_REALM_PATH>>`.
 
 ```
-Mainnet deployment link: <<PLACEHOLDER_MAINNET_GNOWEB_URL>>
-Mainnet realm or package path: <<PLACEHOLDER_MAINNET_REALM_PATH>>
-
-Testnet deployment link: <<PLACEHOLDER_TESTNET_GNOWEB_URL>>
-Testnet realm path: <<PLACEHOLDER_TESTNET_REALM_PATH>>
+Testnet deployment link: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen
+Testnet realm path: gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen
 Public repository: https://github.com/xkreyss-arch/jejakpanen
 Demo video: <<PLACEHOLDER_VIDEO_URL>>
 
@@ -60,11 +66,11 @@ Indonesian coffee passes through many hands before it is roasted: a farmer harve
 
 JejakPanen puts the chain of custody itself on Gno.land, as a single stateful realm.
 
-1. Register. An organizer creates a batch with a unique code, name, region, variety, harvest date, weight in kilograms, and the SHA-256 hash of the off-chain documents or photos. The organizer also names the four actors who will attest: farmer, cooperative, processor, and roaster. All four must be distinct, non-zero addresses. A batch code can never be registered twice.
+1. Register. An organizer creates a batch with a unique code, name, region, variety, harvest date, weight in kilograms, and the SHA-256 hash of the off-chain documents or photos. The organizer also names the four actors who will attest: farmer, cooperative, processor, and roaster. All four must be distinct, checksum-valid bech32 addresses, none of them the realm's own address. A batch code can never be registered twice.
 
 2. Attest, in order. Each actor attests exactly once, in strict stage order — farmer, then cooperative, then processor, then roaster. No stage can be skipped, repeated, or attested by the wrong address. Each attestation records location, a short note, and a document hash.
 
-3. Hash-chain everything. The genesis hash binds the batch code, organizer, document hash, and creation time. Every attestation hash includes the previous hash plus all of its own fields. Change any field in history and recomputation no longer matches. The realm exports VerifyChain(code), which recomputes the whole chain from genesis and returns true only if every link is intact.
+3. Hash-chain everything. The genesis hash binds every recorded batch field: code, name, region, variety, harvest date, weight, organizer, all four designated actors, document hash, and creation time. Every attestation hash includes the previous hash plus the attestation's stage, actor, location, note, document hash, and timestamp. Change any hash-bound field in history and recomputation no longer matches (the recall overlay, the demo label, and block heights are the only recorded items deliberately not hash-bound). The realm exports VerifyChain(code), which recomputes the whole chain from genesis and returns true only if every link is intact, and the verify page prints each exact preimage for off-chain recomputation.
 
 4. Read it like a web page. The realm renders itself in gnoweb: a home page listing batches, a full timeline page per batch (batch/<CODE>), and a verification page (verify/<CODE>) showing chain status. A small static web page helps buyers build the verification link from a batch code — for example from a QR code printed on a coffee bag.
 
@@ -83,8 +89,9 @@ A provenance registry is mostly readable state with a few strict write rules —
 ## Try it
 
 - Open the testnet deployment link above and browse the batch list.
-- Open a demo batch timeline and read the four attestations in order.
-- Open its verify page, then call VerifyChain with the batch code and confirm it returns true.
+- Open a labeled demo batch timeline (DEMO-GAYO-01, DEMO-TORAJA-01, or DEMO-BALI-01) and read the four attestations in order: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/DEMO-GAYO-01
+- Open its verify page, then call VerifyChain with the batch code and confirm it returns true: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01
+- A real (non-demo) batch is also live: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01 (verify: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01)
 - Try to attest a batch from the wrong address, or out of order: the realm rejects it.
 
 ## Roadmap
@@ -103,24 +110,50 @@ A provenance registry is mostly readable state with a few strict write rules —
 ## 6. Tech stack (paste-ready)
 
 ```
-Gno (realm, crossing functions, Render pages in gnoweb) · Gno.land Onyx testnet (onyx-1) · Gno.land mainnet (gnoland-1) · gnokey · SHA-256 hash-chain attestations · static HTML/CSS/JS frontend (single file, no build step, no CDN) · GitHub
+Gno (realm, crossing functions, Render pages in gnoweb) · Gno.land Onyx testnet (onyx-1) · gnokey · SHA-256 hash-chain attestations · static HTML/CSS/JS frontend (single file, no build step, no CDN) · GitHub
 ```
 
+(Add "Gno.land mainnet (gnoland-1)" to the paste line only after the mainnet
+deployment is verified live — do not claim it before then.)
 Toolchain pin: Gno v1.8.1. Realm package name: `jejakpanen`.
-Realm path pattern: `gno.land/r/<deployer-g1-address>/jejakpanen`.
+Testnet realm path: `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen`.
 
 ## 7. Links (fill only with verified live links)
 
 | Field | Value |
 |---|---|
-| Public GitHub repository | https://github.com/xkreyss-arch/jejakpanen (created, PUBLIC, 15 Dec 2026; content push waits for PM integration) |
-| Testnet deployment (gnoweb) | `<<PLACEHOLDER_TESTNET_GNOWEB_URL>>` — expected form `https://onyx.testnets.gno.land/r/<addr>/jejakpanen` |
-| Testnet realm path | `<<PLACEHOLDER_TESTNET_REALM_PATH>>` — expected form `gno.land/r/<addr>/jejakpanen` |
-| Mainnet deployment (gnoweb) | `<<PLACEHOLDER_MAINNET_GNOWEB_URL>>` — expected form `https://gno.land/r/<addr>/jejakpanen` |
-| Mainnet realm/package path | `<<PLACEHOLDER_MAINNET_REALM_PATH>>` — goes at the top of Details, see §4 |
-| Demo video | `<<PLACEHOLDER_VIDEO_URL>>` |
-| Static web frontend | `<<PLACEHOLDER_FRONTEND_URL>>` (or "see web/index.html in the repo" if not hosted) |
+| Public GitHub repository | https://github.com/xkreyss-arch/jejakpanen (PUBLIC; final content push by PM integration) |
+| Testnet deployment (gnoweb) | **LIVE** — https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen (GPAS passed; SeedDemo + real batch `GAYO-2026-01` verified) |
+| Testnet realm path | `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen` |
+| Real batch example | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01 · verify https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01 |
+| Demo batch examples | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01 · https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-TORAJA-01 · https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-BALI-01 |
+| Mainnet deployment (gnoweb) | `<<PLACEHOLDER_MAINNET_GNOWEB_URL>>` — not deployed yet; expected form `https://gno.land/r/<addr>/jejakpanen`, only after GNOT batch |
+| Mainnet realm/package path | `<<PLACEHOLDER_MAINNET_REALM_PATH>>` — goes at the top of Details once live, see §4 |
+| Demo video | `<<PLACEHOLDER_VIDEO_URL>>` — file ready in repo (`video/jejakpanen-demo.mp4`, 105.2 s, 3.9 MB); public link pending, see video-hosting note below |
+| Static web frontend | `<<PLACEHOLDER_FRONTEND_URL>>` — not hosted yet; fallback wording "see web/index.html in the repo"; see hosting note below |
 | DoraHacks hackathon page | https://dorahacks.io/hackathon/gnome-tavern/detail |
+
+**Video + frontend hosting — proposed solution without any new account
+(PM to enable; nothing below is live yet):** enable **GitHub Pages** on the
+existing public repo `xkreyss-arch/jejakpanen` (Settings → Pages, deploy from
+the main branch). That one switch hosts both missing pieces on infrastructure
+we already control: the static frontend (`web/index.html`) and the demo video
+file, which Pages serves as `video/mp4`, so the direct `.mp4` URL plays
+natively in a browser without login. Fallback if Pages is unavailable: attach
+`jejakpanen-demo.mp4` to a GitHub Release on the same repo and link the asset
+URL (public, no login; browsers may download rather than stream it, and a raw
+repo-file link is the weakest option for the same reason).
+**Will DoraHacks accept it?** The official requirements (§9) demand "a demo
+video showing the project working" and a link that opens without login; they
+do not name a required host. A Pages `.mp4` URL satisfies that as written and
+can always go into the Details text and demo-link field. The one unverified
+risk is the BUIDL form's dedicated video field: if it validates for a
+YouTube/Vimeo-style embed, a GitHub URL may be rejected *in that field* (we
+cannot confirm without opening the form — PM checks at submit time). If that
+happens, the fallback is an unlisted YouTube upload, which needs an account
+decision from Naufal — do not create one unilaterally. Until Pages/a release
+is actually enabled and the URL opened successfully, `<<PLACEHOLDER_VIDEO_URL>>`
+and `<<PLACEHOLDER_FRONTEND_URL>>` stay placeholders.
 
 ## 8. Answers to common form questions (paste-ready)
 
@@ -136,9 +169,9 @@ The core of JejakPanen is a stateful Gno realm (package jejakpanen). Batch regis
 **How can judges test it?**
 
 ```
-1. Open the testnet gnoweb link and browse the batch list (demo batches are labeled DEMO DATA).
-2. Open a batch timeline: batch/<CODE>. 3. Open verify/<CODE> and call VerifyChain(code) — it returns true.
-4. Negative tests: attest from the wrong address or out of order, re-register an existing code, or attach coins to a mutator — each is rejected. Exact codes and commands are in the README.
+1. Open the live testnet realm https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen and browse the batch list (demo batches are labeled DEMO DATA).
+2. Open a batch timeline, e.g. https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/DEMO-GAYO-01 or the real batch https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01. 3. Open the matching verify page (https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01) and call VerifyChain(code) — it returns true.
+4. Negative tests: attest from the wrong address or out of order, re-register an existing code, or attach coins to a mutator — each is rejected. The realm ships 19/19 passing tests (gno fmt/lint clean; inventory in realm/TEST-EVIDENCE.md). Exact codes and commands are in the README.
 ```
 
 **Is this a new project / when was it built?**
@@ -222,11 +255,11 @@ Schedule anchors: internal submit target **16 Dec 07:00 WIB** → screening/GPAS
 (13:00 UTC)** → mainnet deploy + Details update → hard deadline **18 Dec 08:00 WIB
 (01:00 UTC)**.
 
-- [ ] Realm tests green (gno fmt / lint / test) — evidence attached, not just claimed
+- [x] Realm tests green — 19/19 PASS, `gno fmt`/`gno lint` clean (evidence: `realm/TEST-EVIDENCE.md`)
 - [ ] QC: zero open Critical/High defects; QA release checklist passed on fresh evidence
 - [ ] Judgement >= 85/100, every dimension >= 70% of its weight, docs/demo >= 14/20
-- [ ] Testnet deployment live on Onyx; gnoweb link opened and Render pages verified
-- [ ] GPAS passed on testnet (package compiles and is live) before 16 Dec 01:00 UTC
+- [x] Testnet deployment live on Onyx — https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen (PM-verified 15 Dec ~08:35 WIB; SeedDemo seeded, real batch `GAYO-2026-01` verified)
+- [x] GPAS passed on testnet (package compiles and is live), ahead of the 16 Dec 01:00 UTC cutoff
 - [ ] Public repo https://github.com/xkreyss-arch/jejakpanen pushed with final content,
       README complete (what it does, how to use/test, links), no secrets in history
 - [ ] Demo video uploaded, link opens without login, shows the working deployed project
@@ -244,12 +277,21 @@ Schedule anchors: internal submit target **16 Dec 07:00 WIB** → screening/GPAS
 - [ ] If awarded: winner KYC completed before payout (by 22 Dec 2026 to avoid delay),
       Gno.land payout wallet provided to the organizer
 
-## 11. What is still missing (blockers at pack-writing time, 15 Dec ~08:15 WIB)
+## 11. What is still missing (updated after testnet went live, 15 Dec 2026)
 
-- Testnet deployment link: pending OPS deploy + faucet/GPAS (placeholder in §4/§7).
+- ~~Testnet deployment~~ DONE: live + GPAS passed + SeedDemo + real batch
+  `GAYO-2026-01` verified (§4/§7 filled with the live links).
 - Mainnet deployment: only after the organizer's GNOT batch (or a PM/Naufal decision
-  to fund it independently); placeholders in §4/§7.
-- Demo video link: pending PROD-VISUAL (placeholder in §4/§7).
+  to fund it independently); placeholders in §4/§7 stay until verified live.
+- Demo video public link: file ready (`video/jejakpanen-demo.mp4`, 105.2 s,
+  3.9 MB) but no public URL yet. Proposed no-new-account fix: GitHub Pages on
+  the existing repo (also hosts the frontend), GitHub Release asset as
+  fallback — see the hosting note in §7, including the unverified risk that
+  the BUIDL video field may only accept YouTube/Vimeo-style embeds.
+- Frontend hosting: `web/index.html` not publicly hosted yet; same GitHub
+  Pages switch would cover it.
 - Team names/handles and payout wallet: PM to confirm before pasting §8.
-- Repo content: repository exists and is public; pushing content waits for PM
-  integration of all divisions. Do not submit DoraHacks with an empty repo.
+- Repo content: repository is public; final content push (including this pack
+  and the updated README) is PM integration + secret scan. Do not submit
+  DoraHacks before that push is verified.
+- DoraHacks submission itself: not submitted yet — PM verdict first.
