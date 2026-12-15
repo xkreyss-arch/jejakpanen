@@ -2,6 +2,8 @@
 
 **From Indonesian coffee farms to your cup — every handoff, attested on-chain.**
 
+### ▶ [Live frontend](https://xkreyss-arch.github.io/jejakpanen/) · [Demo video (105 s)](https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4) · [Live realm on Onyx testnet](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen)
+
 JejakPanen is a coffee provenance registry on [Gno.land](https://gno.land). A batch of
 coffee is registered once, then four actors — farmer, cooperative, processor, and
 roaster — each attest, in strict order, that the batch passed through their hands.
@@ -253,8 +255,8 @@ preimage so anyone can re-hash it with any SHA-256 tool.
    [verify `DEMO-TORAJA-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-TORAJA-01) ·
    [verify `DEMO-BALI-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-BALI-01)
 
-   Or use the verify-by-code form in `web/index.html`, which builds this link
-   for you.
+   Or use the verify-by-code form on the [live frontend](https://xkreyss-arch.github.io/jejakpanen/)
+   (source: `web/index.html`), which builds this link for you.
 3. Read the timeline: who attested each stage, where, when, and with which
    document hash — plus the chain-validity result. A `verified` status means all
    four stages attested in order and the hash chain recomputes cleanly.
@@ -268,8 +270,8 @@ live testnet verify page.
 
 ## Two-minute demo
 
-1. **(0:00)** Open the frontend — the problem in one line, and three demo batch
-   cards with full four-stage timelines.
+1. **(0:00)** Open the [live frontend](https://xkreyss-arch.github.io/jejakpanen/) — the problem in one line, and
+   three demo batch cards with full four-stage timelines.
 2. **(0:30)** Click a demo batch (e.g. `DEMO-GAYO-01`). Walk the timeline: farmer registers the harvest,
    cooperative receives it, processor processes it, roaster completes the chain —
    each step attributed to a different designated actor, each linked by hash.
@@ -282,9 +284,9 @@ live testnet verify page.
    actor, edit history, attach coins — each is rejected by the realm.
 5. **(2:00)** Close on the QR flow: this link is what goes on a real bag.
 
-**Demo video:** `TODO-LIVE` — public link not published yet. The video itself
-(105 seconds, 3.9 MB) is in this repository at `video/jejakpanen-demo.mp4`;
-a public streaming link will replace this marker once hosting is enabled.
+**Demo video:** [https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4](https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4)
+(105.2 seconds, served as `video/mp4`, opens without login; the same file is
+in this repository at `video/jejakpanen-demo.mp4`).
 
 ## Running locally
 
@@ -305,8 +307,9 @@ gno test -v .                 # realm tests: 19/19 PASS
 v1.8.1 source tree first — exact recipe and test inventory in
 `realm/TEST-EVIDENCE.md`.)
 
-To explore the frontend, open `web/index.html` in any browser — it is a single
-static file with no build step. Its verification links point at the realm address
+To explore the frontend, open the [live site](https://xkreyss-arch.github.io/jejakpanen/) or
+`web/index.html` in any browser — it is a single static file with no build
+step. Its verification links point at the realm address
 configured in the single `REALM_ADDR` constant at the top of the file.
 
 Testnet reference:
@@ -326,8 +329,8 @@ Testnet reference:
 | Demo batch page example | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/DEMO-GAYO-01 |
 | Demo verify page example | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01 |
 | Mainnet realm | Not deployed yet — planned after the organizer's GNOT batch (same deployer key); no link claimed until verified live |
-| Frontend | `TODO-LIVE` (static file in `web/index.html`; public hosting not enabled yet) |
-| Demo video | `TODO-LIVE` (file in repo: `video/jejakpanen-demo.mp4`, 105 s, 3.9 MB; public link pending) |
+| Frontend | **LIVE** — https://xkreyss-arch.github.io/jejakpanen/ (HTTP 200; source: `web/index.html`) |
+| Demo video | **LIVE** — https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4 (105.2 s, `video/mp4`; file in repo: `video/jejakpanen-demo.mp4`) |
 | DoraHacks submission | `TODO-LIVE` (not submitted yet) |
 
 The testnet links above are live and verified. A mainnet deployment is

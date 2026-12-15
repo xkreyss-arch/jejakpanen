@@ -7,9 +7,12 @@
 > **Testnet is LIVE** (verified by PM 15 Dec 2026 ~08:35 WIB, GPAS passed):
 > https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen
 > — `SeedDemo` seeded and real batch `GAYO-2026-01` verified on-chain.
-> Remaining `<<PLACEHOLDER>>` values (mainnet, demo-video public link, frontend
-> hosting, team, payout wallet) must be replaced with live, verified values
-> before pasting; see §11.
+> Frontend and demo video are LIVE on GitHub Pages (verified 15 Dec 2026):
+> https://xkreyss-arch.github.io/jejakpanen/ (HTTP 200) ·
+> https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4 (`video/mp4`, 105.2 s).
+> Remaining `<<PLACEHOLDER>>` values are mainnet only (plus the DoraHacks
+> submission itself, which stays a placeholder until submitted); they must be
+> replaced with live, verified values before pasting; see §11.
 > Internal target: submit **16 Dec 2026 07:00 WIB (00:00 UTC)**.
 > Screening cutoff for the final GNOT batch: **16 Dec 2026 01:00 UTC (08:00 WIB)**.
 > Official deadline: **18 Dec 2026 01:00 UTC (08:00 WIB)**.
@@ -56,7 +59,8 @@ JejakPanen is a coffee provenance registry for Indonesian coffee on Gno.land. Ea
 Testnet deployment link: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen
 Testnet realm path: gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen
 Public repository: https://github.com/xkreyss-arch/jejakpanen
-Demo video: <<PLACEHOLDER_VIDEO_URL>>
+Demo video: https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4
+Frontend: https://xkreyss-arch.github.io/jejakpanen/
 
 ## The problem
 
@@ -129,20 +133,16 @@ Testnet realm path: `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpa
 | Demo batch examples | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01 · https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-TORAJA-01 · https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-BALI-01 |
 | Mainnet deployment (gnoweb) | `<<PLACEHOLDER_MAINNET_GNOWEB_URL>>` — not deployed yet; expected form `https://gno.land/r/<addr>/jejakpanen`, only after GNOT batch |
 | Mainnet realm/package path | `<<PLACEHOLDER_MAINNET_REALM_PATH>>` — goes at the top of Details once live, see §4 |
-| Demo video | `<<PLACEHOLDER_VIDEO_URL>>` — file ready in repo (`video/jejakpanen-demo.mp4`, 105.2 s, 3.9 MB); public link pending, see video-hosting note below |
-| Static web frontend | `<<PLACEHOLDER_FRONTEND_URL>>` — not hosted yet; fallback wording "see web/index.html in the repo"; see hosting note below |
+| Demo video | **LIVE** — https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4 (`video/mp4`, 105.2 s, opens without login; file also in repo at `video/jejakpanen-demo.mp4`) |
+| Static web frontend | **LIVE** — https://xkreyss-arch.github.io/jejakpanen/ (HTTP 200; source `web/index.html` in the repo) |
 | DoraHacks hackathon page | https://dorahacks.io/hackathon/gnome-tavern/detail |
 
-**Video + frontend hosting — proposed solution without any new account
-(PM to enable; nothing below is live yet):** enable **GitHub Pages** on the
-existing public repo `xkreyss-arch/jejakpanen` (Settings → Pages, deploy from
-the main branch). That one switch hosts both missing pieces on infrastructure
-we already control: the static frontend (`web/index.html`) and the demo video
-file, which Pages serves as `video/mp4`, so the direct `.mp4` URL plays
-natively in a browser without login. Fallback if Pages is unavailable: attach
-`jejakpanen-demo.mp4` to a GitHub Release on the same repo and link the asset
-URL (public, no login; browsers may download rather than stream it, and a raw
-repo-file link is the weakest option for the same reason).
+**Video + frontend hosting — LIVE via GitHub Pages (enabled on the existing
+public repo `xkreyss-arch/jejakpanen`, no new account):** the static frontend
+is at https://xkreyss-arch.github.io/jejakpanen/ (verified HTTP 200, 15 Dec 2026) and the demo
+video at https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4 (served as `video/mp4`,
+105.2 s, plays natively in a browser without login). Repo commit `8c9d096`
+is pushed.
 **Will DoraHacks accept it?** The official requirements (§9) demand "a demo
 video showing the project working" and a link that opens without login; they
 do not name a required host. A Pages `.mp4` URL satisfies that as written and
@@ -151,9 +151,7 @@ risk is the BUIDL form's dedicated video field: if it validates for a
 YouTube/Vimeo-style embed, a GitHub URL may be rejected *in that field* (we
 cannot confirm without opening the form — PM checks at submit time). If that
 happens, the fallback is an unlisted YouTube upload, which needs an account
-decision from Naufal — do not create one unilaterally. Until Pages/a release
-is actually enabled and the URL opened successfully, `<<PLACEHOLDER_VIDEO_URL>>`
-and `<<PLACEHOLDER_FRONTEND_URL>>` stay placeholders.
+decision from Naufal — do not create one unilaterally.
 
 ## 8. Answers to common form questions (paste-ready)
 
@@ -183,7 +181,7 @@ Built during the Gnome Tavern Hackathon (December 2026) as an original project. 
 **Team**
 
 ```
-<<PLACEHOLDER_TEAM_NAMES_OR_HANDLES>> — pseudonymous submission; winner KYC identity is provided to the organizer only if awarded.
+xkreyss-arch — pseudonymous submission; winner KYC identity is provided to the organizer only if awarded.
 ```
 
 **What will you do after the hackathon / retention plan?**
@@ -195,7 +193,7 @@ Keep the realm live on mainnet, onboard real Indonesian coffee batches with a co
 **Prize wallet (only if the form asks)**
 
 ```
-<<PLACEHOLDER_GNO_WALLET_ADDRESS>> — never paste a seed phrase or private key into any form.
+g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh — this is the public testnet/deployer address; the payout wallet is to be confirmed by the PM before final submission. Never paste a seed phrase or private key into any form.
 ```
 
 ## 9. Verified official rules (source-checked 15 Dec 2026)
@@ -262,8 +260,8 @@ Schedule anchors: internal submit target **16 Dec 07:00 WIB** → screening/GPAS
 - [x] GPAS passed on testnet (package compiles and is live), ahead of the 16 Dec 01:00 UTC cutoff
 - [ ] Public repo https://github.com/xkreyss-arch/jejakpanen pushed with final content,
       README complete (what it does, how to use/test, links), no secrets in history
-- [ ] Demo video uploaded, link opens without login, shows the working deployed project
-- [ ] All `<<PLACEHOLDER>>` values in this pack replaced with verified live links
+- [x] Demo video live, link opens without login (https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4, `video/mp4`, 105.2 s); frontend live (https://xkreyss-arch.github.io/jejakpanen/, HTTP 200)
+- [ ] Remaining `<<PLACEHOLDER>>` values in this pack (mainnet only) replaced with verified live links
 - [ ] Project name has no "Gno" prefix; description matches what is actually deployed
 - [ ] DoraHacks build created with title, tagline, short + long description, category,
       tech stack, repo link, testnet link, video link from this pack
@@ -283,15 +281,15 @@ Schedule anchors: internal submit target **16 Dec 07:00 WIB** → screening/GPAS
   `GAYO-2026-01` verified (§4/§7 filled with the live links).
 - Mainnet deployment: only after the organizer's GNOT batch (or a PM/Naufal decision
   to fund it independently); placeholders in §4/§7 stay until verified live.
-- Demo video public link: file ready (`video/jejakpanen-demo.mp4`, 105.2 s,
-  3.9 MB) but no public URL yet. Proposed no-new-account fix: GitHub Pages on
-  the existing repo (also hosts the frontend), GitHub Release asset as
-  fallback — see the hosting note in §7, including the unverified risk that
-  the BUIDL video field may only accept YouTube/Vimeo-style embeds.
-- Frontend hosting: `web/index.html` not publicly hosted yet; same GitHub
-  Pages switch would cover it.
-- Team names/handles and payout wallet: PM to confirm before pasting §8.
-- Repo content: repository is public; final content push (including this pack
-  and the updated README) is PM integration + secret scan. Do not submit
-  DoraHacks before that push is verified.
+- ~~Demo video public link~~ DONE: https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4
+  (`video/mp4`, 105.2 s, opens without login). Remaining risk is only that
+  the BUIDL video field may accept YouTube/Vimeo-style embeds only — see §7.
+- ~~Frontend hosting~~ DONE: https://xkreyss-arch.github.io/jejakpanen/ (HTTP 200).
+- ~~Team handle~~ DONE: `xkreyss-arch` (pseudonymous; KYC only if awarded).
+  Payout wallet: §8 carries the public testnet/deployer address
+  `g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh`; PM confirms the payout wallet before
+  final submission.
+- Repo content: repository is public and commit `8c9d096` is pushed; this
+  revision of README + this pack is local until PM pushes it (with secret
+  scan). Do not submit DoraHacks before that push is verified.
 - DoraHacks submission itself: not submitted yet — PM verdict first.

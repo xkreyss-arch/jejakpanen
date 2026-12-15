@@ -211,6 +211,20 @@
   .result .url{font-family:var(--mono);font-size:.86rem;word-break:break-all;
     background:rgba(255,255,255,.75);border-radius:9px;padding:10px 13px;margin:10px 0}
   .result-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .result.loading{background:#fdf0d7;border:1.5px solid var(--gold)}
+  .result .verdict{font-family:var(--serif);font-size:1.28rem;line-height:1.25}
+  .result .spinner{display:inline-block;width:17px;height:17px;vertical-align:-3px;
+    margin-right:9px;border-radius:50%;border:3px solid var(--sand-2);
+    border-top-color:var(--terra);animation:jp-spin .8s linear infinite}
+  @keyframes jp-spin{to{transform:rotate(360deg)}}
+  .live-facts{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;margin:14px 0 4px;
+    font-size:.96rem}
+  .live-facts dt{font-weight:700;color:var(--muted);text-transform:uppercase;
+    letter-spacing:.07em;font-size:.76rem;padding-top:3px}
+  .live-facts dd{margin:0;word-break:break-all}
+  .live-facts dd.mono,.proof-line{font-family:var(--mono);font-size:.84rem}
+  .proof-line{color:var(--muted);margin-top:12px;word-break:break-all}
+  @media (prefers-reduced-motion:reduce){.result .spinner{animation:none}}
   .print-card{background:var(--paper);border:2px dashed var(--sand-2);border-radius:18px;
     padding:26px;text-align:center}
   .print-card .pc-code{font-family:var(--mono);font-size:1.5rem;font-weight:800;
@@ -583,10 +597,14 @@
 <section id="verify" aria-labelledby="verify-h" style="background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">Verify by code</p>
+      <p class="eyebrow">Verify by code — live on-chain, right here</p>
       <h2 id="verify-h">Got a code on a sack or a bag? Follow its trail.</h2>
-      <p>Type the batch code and we'll build its public gnoweb page — the realm's
-        own rendering of the full timeline, straight from Gno.land's Onyx testnet.</p>
+      <p>Type the batch code and <strong>this page queries the chain itself</strong>:
+        your browser calls the Onyx testnet RPC (<code>abci_query</code>,
+        <code>vm/qeval</code>) to run the realm's <code>VerifyChain(code)</code> and
+        <code>GetBatch(code)</code> — no wallet, no account, no server of ours in
+        between. The verdict below is the chain's answer, not a screenshot of one.
+        If the RPC can't be reached, the page says so instead of guessing.</p>
     </div>
     <div class="verify-grid">
       <div>
@@ -596,7 +614,7 @@
             <input id="code-input" name="code" type="text" autocomplete="off"
               autocapitalize="characters" spellcheck="false" maxlength="24"
               placeholder="e.g. DEMO-GAYO-01" aria-describedby="code-hint">
-            <button class="btn" type="submit">Build verification link</button>
+            <button class="btn" type="submit" id="verify-submit">Verify live on-chain</button>
           </div>
           <p class="hint" id="code-hint">Codes are 4–24 characters: A–Z, 0–9, and hyphens.
             Try a demo:
@@ -683,7 +701,9 @@
     </div>
     <details>
       <summary>Do I need a wallet or an account to verify a batch?</summary>
-      <p>No. Verification is a public read: the code opens the batch timeline on
+      <p>No. Verification is a public read: the form above runs
+        <code>VerifyChain</code> and <code>GetBatch</code> against the Onyx RPC
+        directly from your browser, and the code also opens the batch timeline on
         gnoweb, rendered by the realm itself. Only the four actors and the
         organizer ever sign anything.</p>
     </details>
@@ -752,8 +772,10 @@
       </div>
     </div>
     <p class="fineprint">© <span id="year">2026</span> JejakPanen team · Single static page,
-      no trackers, no external dependencies — it works opened straight from disk.
-      Live on the Onyx testnet — every gnoweb link on this page is built from one <code>REALM_ADDR</code> constant.</p>
+      no trackers, no external dependencies. Live verification queries
+      <code>rpc.onyx.testnets.gno.land</code> directly from your browser
+      (<code>abci_query</code> · <code>vm/qeval</code>); every gnoweb link is built
+      from one <code>REALM_ADDR</code> constant.</p>
   </div>
 </footer>
 
@@ -970,7 +992,188 @@ function showResult(kind, build) {
   build(result);
 }
 
-function verifyCode(raw) {
+const submitBtn = document.getElementById("verify-submit");
+
+/* =====================================================================
+   Live on-chain verification — no wallet, no account, no backend.
+   The browser talks straight to the Onyx testnet RPC:
+     GET https://rpc.onyx.testnets.gno.land:443/abci_query
+         ?path="vm/qeval"&data="<base64 expression>"
+     expression = gno.land/r/<REALM_ADDR>/jejakpanen.VerifyChain("CODE")
+               or gno.land/r/<REALM_ADDR>/jejakpanen.GetBatch("CODE")
+   The reply's result.response.ResponseBase.Data is base64 of e.g.
+   "(true bool)" or '("CODE|name|...|status|...|headHash|..." string)'.
+   If the realm call panics (e.g. unknown batch code), ResponseBase.Error
+   carries the message instead. Codes reach this code only after
+   isValidCode() restricts them to [A-Z0-9-]{4,24}, so interpolating the
+   code into the expression cannot inject anything. Zero dependencies:
+   fetch + atob + TextDecoder, all built into the browser.
+   ===================================================================== */
+const RPC_BASE = "https://rpc.onyx.testnets.gno.land:443";
+const RPC_TIMEOUT_MS = 12000;
+
+function qevalUrl(fnName, code) {
+  const expr = "gno.land/r/" + REALM_ADDR + "/jejakpanen." + fnName +
+    '("' + code + '")';
+  return RPC_BASE + "/abci_query?path=" + encodeURIComponent('"vm/qeval"') +
+    "&data=" + encodeURIComponent('"' + btoa(expr) + '"');
+}
+
+function base64ToUtf8(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+/* Runs one read-only realm function via vm/qeval. Resolves with the
+   decoded result text; rejects with an Error whose isChainError flag
+   distinguishes "the realm answered and the call failed" (unknown code)
+   from "the RPC could not be reached / understood" (no verdict). */
+async function qeval(fnName, code) {
+  const options = { method: "GET", headers: { "Accept": "application/json" } };
+  let timer = null;
+  if (typeof AbortController !== "undefined") {
+    const controller = new AbortController();
+    options.signal = controller.signal;
+    timer = setTimeout(function () { controller.abort(); }, RPC_TIMEOUT_MS);
+  }
+  try {
+    const response = await fetch(qevalUrl(fnName, code), options);
+    if (!response.ok) throw new Error("RPC answered HTTP " + response.status);
+    let body;
+    try { body = await response.json(); }
+    catch (e) { throw new Error("RPC returned non-JSON data"); }
+    if (body && body.error) {
+      throw new Error("RPC error: " +
+        (body.error.message || JSON.stringify(body.error)) +
+        (body.error.data ? " — " + body.error.data : ""));
+    }
+    const rb = body && body.result && body.result.response &&
+      body.result.response.ResponseBase;
+    if (!rb) throw new Error("unexpected RPC response shape");
+    if (rb.Error) {
+      const chainErr = new Error(
+        rb.Error.value || rb.Log || "realm call failed");
+      chainErr.isChainError = true;
+      throw chainErr;
+    }
+    if (!rb.Data) throw new Error("RPC returned no data");
+    return base64ToUtf8(rb.Data);
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      throw new Error("RPC timed out after " + (RPC_TIMEOUT_MS / 1000) +
+        " seconds");
+    }
+    if (err instanceof TypeError) { /* fetch network failure */
+      throw new Error("network error reaching the Onyx RPC (" +
+        err.message + ")");
+    }
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function parseQevalBool(text) {
+  const m = /^\(\s*(true|false)\s+bool\s*\)$/.exec(String(text).trim());
+  return m ? m[1] === "true" : null;
+}
+
+function parseQevalString(text) {
+  const m = /^\(\s*"((?:\\.|[^"\\])*)"\s+string\s*\)$/
+    .exec(String(text).trim());
+  if (!m) return null;
+  /* Go %q escapes that JSON does not know: \xNN, \a, \v. */
+  const inner = m[1]
+    .replace(/\\x([0-9a-fA-F]{2})/g, function (_, h) {
+      return "\\u00" + h.toLowerCase();
+    })
+    .replace(/\\a/g, "\\u0007")
+    .replace(/\\v/g, "\\u000b");
+  try { return JSON.parse('"' + inner + '"'); }
+  catch (e) { return m[1]; }
+}
+
+/* GetBatch pipe format (realm/jejakpanen.gno):
+   code|name|region|variety|harvestDate|weightKg|docHash|organizer|
+   farmer|cooperative|processor|roaster|status|custody|nextStage|
+   headHash|createdAt|createdHeight|recalled|recallReason|demo
+   Free-text fields could contain "|", so the verdict fields (status,
+   nextStage, headHash, recalled, demo) are anchored from the tail by
+   shape — status word, g1 custody, stage digit, 64-hex head hash —
+   and stay exact even if a name contains a pipe. */
+function parseBatch(pipe) {
+  const m = new RegExp(
+    "^([^|]*)\\|(.*)\\|" +
+    "(registered|in_transit|processing|roasted|verified|recalled)\\|" +
+    "(g1[0-9a-z]+)\\|([0-4])\\|([0-9a-f]{64})\\|(\\d+)\\|(\\d+)\\|" +
+    "(true|false)\\|(.*)\\|(true|false)$").exec(pipe);
+  if (!m) return null;
+  const head = m[2].split("|");
+  return {
+    code: m[1], name: head[0] || "", region: head[1] || "",
+    variety: head[2] || "", harvest: head[3] || "",
+    weightKg: head[4] || "", status: m[3], custody: m[4],
+    nextStage: Number(m[5]), headHash: m[6], createdHeight: m[8],
+    recalled: m[9] === "true", recallReason: m[10],
+    demo: m[11] === "true"
+  };
+}
+
+function appendBatchFacts(box, batch) {
+  box.appendChild(el("p", null,
+    batch.name + " — " + batch.region + " · " + batch.variety +
+    " · harvest " + batch.harvest + " · " + batch.weightKg + " kg"));
+  const dl = el("dl", "live-facts");
+  function fact(term, value, mono) {
+    dl.appendChild(el("dt", null, term));
+    dl.appendChild(el("dd", mono ? "mono" : null, value));
+  }
+  fact("Status", batch.status);
+  fact("Stages attested", batch.nextStage + " / 4" +
+    (batch.nextStage >= 4 ? " (chain complete)" : ""));
+  fact("Head hash", batch.headHash, true);
+  fact("Batch type", batch.demo
+    ? "Demo data — fictional, labelled on-chain"
+    : "Real batch (not demo)");
+  fact("Recalled", batch.recalled
+    ? "YES — " + (batch.recallReason || "no reason recorded")
+    : "No");
+  fact("Created at block", batch.createdHeight, true);
+  box.appendChild(dl);
+}
+
+function appendVerifyActions(box, code, withRetry) {
+  const url = batchUrl(code);
+  const actions = el("div", "result-actions");
+  if (withRetry) {
+    const retry = el("button", "btn small", "Try again");
+    retry.type = "button";
+    retry.addEventListener("click", function () { verifyCode(code); });
+    actions.appendChild(retry);
+  }
+  const open = el("a", "btn small", "Open timeline on gnoweb ↗");
+  open.href = url;
+  open.target = "_blank";
+  open.rel = "noopener";
+  actions.appendChild(open);
+  const verify = el("a", "btn ghost small", "Verify chain step by step ↗");
+  verify.href = verifyUrl(code);
+  verify.target = "_blank";
+  verify.rel = "noopener";
+  actions.appendChild(verify);
+  const copyBtn = el("button", "btn ghost small", "Copy link");
+  copyBtn.type = "button";
+  copyBtn.addEventListener("click", function () { copyText(url, copyBtn); });
+  actions.appendChild(copyBtn);
+  box.appendChild(actions);
+  box.appendChild(el("div", "url", url));
+}
+
+let verifySeq = 0;
+
+async function verifyCode(raw) {
   const code = normalizeCode(raw);
   if (!isValidCode(code)) {
     showResult("err", function (box) {
@@ -981,35 +1184,154 @@ function verifyCode(raw) {
     });
     return null;
   }
-  const url = batchUrl(code);
+  const seq = ++verifySeq;
   updatePrintCard(code);
-  showResult("ok", function (box) {
-    box.appendChild(el("strong", null, "Links built for " + code + "."));
-    box.appendChild(el("p", null,
-      "Open the batch's public timeline on gnoweb — rendered by the realm " +
-      "itself from Gno.land's Onyx testnet. If the code doesn't exist, the " +
-      "realm page will say so; nothing here can fake a batch into being."));
-    box.appendChild(el("div", "url", url));
-    const actions = el("div", "result-actions");
-    const open = el("a", "btn small", "Open timeline on gnoweb ↗");
-    open.href = url;
-    open.target = "_blank";
-    open.rel = "noopener";
-    actions.appendChild(open);
-    const verify = el("a", "btn ghost small", "Verify chain step by step ↗");
-    verify.href = verifyUrl(code);
-    verify.target = "_blank";
-    verify.rel = "noopener";
-    actions.appendChild(verify);
-    const copyBtn = el("button", "btn ghost small", "Copy link");
-    copyBtn.type = "button";
-    copyBtn.addEventListener("click", function () { copyText(url, copyBtn); });
-    actions.appendChild(copyBtn);
-    box.appendChild(actions);
+  if (submitBtn) submitBtn.disabled = true;
+  result.setAttribute("aria-busy", "true");
+  showResult("loading", function (box) {
+    const p = el("p");
+    const spinner = el("span", "spinner");
+    spinner.setAttribute("aria-hidden", "true");
+    p.appendChild(spinner);
+    p.appendChild(document.createTextNode(
+      'Asking the Onyx testnet RPC from your browser — VerifyChain("' +
+      code + '") + GetBatch("' + code + '")…'));
+    box.appendChild(p);
+    box.appendChild(el("p", "proof-line",
+      "GET rpc.onyx.testnets.gno.land/abci_query?path=\"vm/qeval\"" +
+      "&data=\"<base64 expression>\" · no wallet, no account"));
   });
-  return url;
-}
 
+  function settle(promise) {
+    return promise.then(
+      function (value) { return { ok: true, value: value }; },
+      function (error) { return { ok: false, error: error }; });
+  }
+  const both = await Promise.all([
+    settle(qeval("VerifyChain", code)),
+    settle(qeval("GetBatch", code))
+  ]);
+  if (seq !== verifySeq) return null; /* superseded by a newer check */
+  if (submitBtn) submitBtn.disabled = false;
+  result.removeAttribute("aria-busy");
+
+  const chainRes = both[0];
+  const batchRes = both[1];
+  const chain = chainRes.ok ? parseQevalBool(chainRes.value) : null;
+  const batchText = batchRes.ok ? parseQevalString(batchRes.value) : null;
+  const batch = batchText ? parseBatch(batchText) : null;
+  const proof = 'VerifyChain("' + code + '") → ' +
+    (chainRes.ok ? chainRes.value.trim() : "unreachable") +
+    ' · GetBatch("' + code + '") → ' +
+    (batch ? "status=" + batch.status + ", head=" +
+       batch.headHash.slice(0, 12) + "…"
+     : batchRes.ok ? "unparseable reply"
+     : batchRes.error.isChainError ? "realm error" : "unreachable") +
+    " · via abci_query vm/qeval on rpc.onyx.testnets.gno.land";
+
+  /* Unknown code: GetBatch panics in the realm, VerifyChain is false.
+     That is an honest "not found", not a broken chain. */
+  if (!batchRes.ok && batchRes.error.isChainError &&
+      /unknown batch code/i.test(batchRes.error.message)) {
+    showResult("warn", function (box) {
+      box.appendChild(el("strong", "verdict",
+        "No batch “" + code + "” on-chain."));
+      box.appendChild(el("p", null,
+        "The realm answered: " + batchRes.error.message + ". " +
+        (chain === false
+          ? "VerifyChain returned false, as it does for any unknown code — " +
+            "this is “not found”, not a tampered chain. "
+          : "") +
+        "Check the code on the sack or bag; if it should exist, it has " +
+        "not been registered on the Onyx testnet realm."));
+      box.appendChild(el("p", "proof-line", proof));
+      appendVerifyActions(box, code, false);
+    });
+    return batchUrl(code);
+  }
+
+  /* Nothing reached the chain: say so, never guess a verdict. */
+  if (!chainRes.ok && !batchRes.ok) {
+    showResult("err", function (box) {
+      box.appendChild(el("strong", "verdict",
+        "Couldn't reach the Onyx RPC — no verdict."));
+      box.appendChild(el("p", null,
+        "This page could not ask the chain about " + code + ", so it will " +
+        "not claim the batch is verified or broken. " +
+        chainRes.error.message + ". The gnoweb links below still open " +
+        "the realm's own pages."));
+      box.appendChild(el("p", "proof-line", proof));
+      appendVerifyActions(box, code, true);
+    });
+    return batchUrl(code);
+  }
+
+  if (chain === true) {
+    showResult("ok", function (box) {
+      box.appendChild(el("strong", "verdict",
+        "✓ MATCH — hash chain verified live on-chain" +
+        (batch && batch.demo ? " · DEMO DATA" : "")));
+      box.appendChild(el("p", null,
+        "The realm recomputed the genesis hash and every attestation for " +
+        code + " just now, in answer to your browser, and the whole " +
+        "chain matches. Any edited field would have made this fail."));
+      if (batch) {
+        appendBatchFacts(box, batch);
+        if (batch.recalled) {
+          box.appendChild(el("p", null,
+            "⚠ This batch is RECALLED (see above) — the chain is intact, " +
+            "but the coffee must not be traded on it."));
+        }
+      } else {
+        box.appendChild(el("p", null,
+          "Batch details could not be loaded (" +
+          (batchRes.ok ? "unparseable GetBatch reply"
+                       : batchRes.error.message) +
+          "), but the chain verdict above came straight from VerifyChain."));
+      }
+      box.appendChild(el("p", "proof-line", proof));
+      appendVerifyActions(box, code, false);
+    });
+    return batchUrl(code);
+  }
+
+  if (chain === false && batch) {
+    showResult("err", function (box) {
+      box.appendChild(el("strong", "verdict",
+        "✕ MISMATCH — VerifyChain returned false for " + code + "."));
+      box.appendChild(el("p", null,
+        "The batch exists, but recomputing its hash chain does not " +
+        "reproduce the recorded hashes. Do not trust this trail — " +
+        "treat the coffee as unverified and ask the organizer why."));
+      appendBatchFacts(box, batch);
+      box.appendChild(el("p", "proof-line", proof));
+      appendVerifyActions(box, code, false);
+    });
+    return batchUrl(code);
+  }
+
+  /* Partial answers: report exactly what is known, nothing more. */
+  showResult("warn", function (box) {
+    box.appendChild(el("strong", "verdict",
+      batch
+        ? "Batch found — chain verdict unavailable."
+        : "No verdict for " + code + " yet."));
+    box.appendChild(el("p", null,
+      (chain === false
+        ? "VerifyChain returned false, but GetBatch could not be loaded (" +
+          batchRes.error.message + "), so this page cannot tell an " +
+          "unknown code from a broken chain. "
+        : "VerifyChain could not be completed (" +
+          (chainRes.ok ? "unexpected reply: " + chainRes.value.trim()
+                       : chainRes.error.message) +
+          "), so no MATCH/MISMATCH claim is made. ") +
+      "Try again, or open the realm's own verification page below."));
+    if (batch) appendBatchFacts(box, batch);
+    box.appendChild(el("p", "proof-line", proof));
+    appendVerifyActions(box, code, true);
+  });
+  return batchUrl(code);
+}
 function openBatch(code) {
   window.open(batchUrl(code), "_blank", "noopener");
 }
@@ -1056,6 +1378,10 @@ if (footerRealm) {
 }
 document.getElementById("year").textContent = String(new Date().getFullYear());
 selectTab("DEMO-GAYO-01", false);
+/* Show a real live verdict on arrival: verify the first non-demo batch
+   against the chain immediately (honest loading/error states included). */
+if (input) input.value = "GAYO-2026-01";
+verifyCode("GAYO-2026-01");
 </script>
 </body>
 </html>
