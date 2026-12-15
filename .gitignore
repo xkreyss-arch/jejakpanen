@@ -1,0 +1,64 @@
+# JejakPanen — anti-secret .gitignore (SUB-LEAD, 15 Dec 2026)
+# Rule: no key, mnemonic, token, or credential ever enters this public repo.
+
+# --- Secrets / credentials (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.keystore
+keystore*
+*mnemonic*
+*seed-phrase*
+*private-key*
+*privatekey*
+credentials*
+*secret*
+*.secret
+.netrc
+.aws/
+.gnupg/
+.ssh/
+
+# --- Gno / gnokey local state ---
+.gnokey/
+gnokey-home/
+*.gnokey
+keyring*/
+# Local deploy transcripts may embed addresses/flags; keep reviewed notes in ops/ only
+ops/*.log
+ops/*.txt.local
+*.tx.json
+*.signed.json
+
+# --- Local tooling / build output ---
+.gno/
+build/
+dist/
+out/
+tmp/
+*.test
+*.out
+coverage.out
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# --- Media working files (final demo video is linked, not committed raw) ---
+video/raw/
+*.mov
+*.mkv

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" role="img" aria-label="JejakPanen logo">
+  <rect width="640" height="200" rx="28" fill="#2B1A12"/>
+  <!-- coffee bean -->
+  <g transform="translate(102 100) rotate(-16)">
+    <ellipse rx="56" ry="74" fill="#7A4A2A" stroke="#D99A4E" stroke-width="5"/>
+    <ellipse cx="-8" cy="-8" rx="38" ry="56" fill="#965E36" opacity="0.55"/>
+    <path d="M0 -58 C 20 -28, -20 6, 0 58" fill="none" stroke="#341E11" stroke-width="9" stroke-linecap="round"/>
+    <path d="M7 -56 C 26 -27, -13 7, 7 56" fill="none" stroke="#D99A4E" stroke-width="3" opacity="0.6" stroke-linecap="round"/>
+  </g>
+  <!-- leaf -->
+  <g transform="translate(152 34) rotate(28)">
+    <path d="M0 0 Q 30 -22 62 0 Q 30 22 0 0 Z" fill="#7FB069"/>
+    <path d="M4 0 L 56 0" stroke="#28461E" stroke-width="3"/>
+  </g>
+  <!-- chain links -->
+  <g fill="none" stroke="#D99A4E" stroke-width="6">
+    <rect x="178" y="82" width="44" height="26" rx="13" transform="rotate(-24 200 95)"/>
+    <rect x="206" y="104" width="44" height="26" rx="13" transform="rotate(-24 228 117)"/>
+  </g>
+  <text x="272" y="104" font-family="Georgia, 'Noto Serif', serif" font-size="56" font-weight="700" fill="#F5EAD9">JejakPanen</text>
+  <text x="275" y="142" font-family="Helvetica, Arial, sans-serif" font-size="19" letter-spacing="3" fill="#7FB069">TRACE THE HARVEST</text>
+</svg>

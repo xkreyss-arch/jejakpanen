@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="JejakPanen — Indonesian coffee provenance with hash-chain attestations on Gno.land. Follow a batch from petani to roaster and verify its trail by code.">
+<title>JejakPanen — Follow Indonesian Coffee From Harvest to Roast</title>
+<style>
+  :root{
+    --cream:#fff8ec; --paper:#fffdf7; --sand:#f3e3c8; --sand-2:#ecd7b4;
+    --ink:#2b1a12; --muted:#5f4636; --espresso:#241209; --espresso-2:#37200f;
+    --terra:#a84a24; --terra-dark:#8a3a1a; --gold:#c98a1b; --leaf:#24513d;
+    --leaf-soft:#e2efe4; --line:#e0c9a3; --card:#fffdf7; --radius:18px;
+    --shadow:0 18px 45px rgba(59,32,10,.16); --shadow-sm:0 6px 20px rgba(59,32,10,.12);
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--sans);
+    line-height:1.6;font-size:17px;-webkit-font-smoothing:antialiased}
+  h1,h2,h3{font-family:var(--serif);line-height:1.12;margin:0 0 .5em;font-weight:700}
+  h1{font-size:clamp(2.5rem,6vw,4.3rem);letter-spacing:-.01em}
+  h2{font-size:clamp(1.9rem,4vw,2.7rem)}
+  h3{font-size:1.25rem}
+  p{margin:0 0 1em}
+  a{color:var(--terra-dark)}
+  a:hover{text-decoration-thickness:2px}
+  :focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  .skip{position:absolute;left:-9999px;top:0;background:var(--espresso);color:#fff;
+    padding:10px 16px;z-index:50;border-radius:0 0 10px 0}
+  .skip:focus{left:0}
+  .eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:.78rem;font-weight:700;
+    color:var(--terra);margin:0 0 .8em}
+  .lede{font-size:1.18rem;color:var(--muted);max-width:36em}
+  section{padding:76px 0}
+  .section-head{max-width:44em;margin-bottom:40px}
+  .section-head p{color:var(--muted);font-size:1.08rem}
+
+  /* Header */
+  header.site{position:sticky;top:0;z-index:40;background:rgba(255,248,236,.94);
+    border-bottom:1px solid var(--line)}
+  .site-bar{display:flex;align-items:center;gap:26px;padding:13px 0}
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--ink);
+    font-family:var(--serif);font-weight:700;font-size:1.32rem;margin-right:auto}
+  .brand small{display:block;font-family:var(--sans);font-weight:600;font-size:.66rem;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--terra)}
+  nav.main{display:flex;gap:22px;align-items:center}
+  nav.main a{color:var(--ink);text-decoration:none;font-weight:600;font-size:.96rem}
+  nav.main a:hover{color:var(--terra-dark);text-decoration:underline}
+  .btn{display:inline-block;border:2px solid var(--terra);background:var(--terra);color:#fff;
+    font:inherit;font-weight:700;font-size:.98rem;padding:11px 22px;border-radius:999px;
+    text-decoration:none;cursor:pointer;transition:background .15s,transform .15s}
+  .btn:hover{background:var(--terra-dark);border-color:var(--terra-dark)}
+  .btn.ghost{background:transparent;color:var(--terra-dark)}
+  .btn.ghost:hover{background:var(--sand)}
+  .btn.small{padding:8px 16px;font-size:.9rem}
+  .btn[disabled]{opacity:.55;cursor:not-allowed}
+  nav.main .btn{color:#fff}
+  nav.main .btn:hover{color:#fff;text-decoration:none}
+
+  /* Hero */
+  .hero{position:relative;overflow:hidden;padding:72px 0 84px;
+    background:linear-gradient(180deg,#fdf0d7 0%,var(--cream) 78%)}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:52px;align-items:center;
+    position:relative;z-index:2}
+  .hero .gloss{font-family:var(--serif);font-style:italic;color:var(--leaf);
+    font-size:1.12rem;margin-bottom:1.1em}
+  .hero-ctas{display:flex;gap:14px;flex-wrap:wrap;margin:26px 0 30px}
+  .trust-chips{display:flex;gap:10px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+  .trust-chips li{background:var(--paper);border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px;font-size:.86rem;font-weight:600;color:var(--muted)}
+  .trust-chips b{color:var(--leaf)}
+  .terraces{position:absolute;left:0;right:0;bottom:-6px;width:100%;height:150px;z-index:1;
+    opacity:.55;pointer-events:none}
+
+  /* Passport card */
+  .passport{background:var(--paper);border:1px solid var(--line);border-radius:22px;
+    box-shadow:var(--shadow);padding:26px 28px;position:relative}
+  .passport::before{content:"";position:absolute;inset:10px;border:1.5px dashed var(--sand-2);
+    border-radius:16px;pointer-events:none}
+  .passport-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+  .passport h3{margin-bottom:.15em;font-size:1.45rem}
+  .passport .origin{color:var(--muted);font-size:.95rem;margin:0}
+  .stamp{flex:none;transform:rotate(6deg);border:2.5px solid var(--leaf);color:var(--leaf);
+    font-weight:800;letter-spacing:.1em;font-size:.72rem;padding:5px 10px;border-radius:8px;
+    text-transform:uppercase;text-align:center;line-height:1.35}
+  .stamp.demo{border-color:var(--terra);color:var(--terra)}
+  .code-line{font-family:var(--mono);font-size:1.02rem;background:var(--sand);
+    border-radius:10px;padding:9px 14px;margin:18px 0 4px;display:flex;
+    justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .code-line span{color:var(--muted);font-family:var(--sans);font-size:.8rem;
+    text-transform:uppercase;letter-spacing:.1em;font-weight:700;align-self:center}
+  .chain{list-style:none;margin:20px 0 6px;padding:0;position:relative}
+  .chain::before{content:"";position:absolute;left:15px;top:14px;bottom:14px;width:3px;
+    background:repeating-linear-gradient(180deg,var(--gold) 0 7px,transparent 7px 13px)}
+  .chain li{display:flex;gap:16px;padding:9px 0;position:relative}
+  .chain .dot{flex:none;width:33px;height:33px;border-radius:50%;background:var(--leaf);
+    color:#fff;display:grid;place-items:center;font-size:.95rem;z-index:1;
+    border:3px solid var(--paper);box-shadow:0 0 0 1.5px var(--line)}
+  .chain li:last-child .dot{background:var(--terra)}
+  .chain b{display:block;line-height:1.3}
+  .chain small{color:var(--muted)}
+  .hash-line{font-family:var(--mono);font-size:.8rem;color:var(--muted);
+    border-top:1px solid var(--line);padding-top:13px;margin-top:12px;word-break:break-all}
+  .hash-line b{color:var(--ink)}
+
+  .term-strip{background:var(--espresso);color:var(--sand);padding:15px 0;
+    font-family:var(--serif);font-style:italic;font-size:1.02rem;text-align:center}
+  .term-strip b{color:#f0b95c;font-style:normal}
+
+  /* Cards & grids */
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px;box-shadow:var(--shadow-sm)}
+  .card p{color:var(--muted)}
+  .card .icon{width:52px;height:52px;border-radius:14px;background:var(--sand);
+    display:grid;place-items:center;margin-bottom:16px}
+  .card .icon svg{width:30px;height:30px}
+
+  /* How it works */
+  .stage-card{position:relative;padding-top:30px}
+  .stage-num{position:absolute;top:-17px;left:22px;width:36px;height:36px;border-radius:50%;
+    background:var(--terra);color:#fff;font-weight:800;display:grid;place-items:center;
+    font-family:var(--serif);box-shadow:var(--shadow-sm)}
+  .stage-card .role-id{font-family:var(--serif);font-style:italic;color:var(--leaf);
+    margin:-.3em 0 .7em}
+  .status-chip{display:inline-block;background:var(--leaf-soft);color:var(--leaf);
+    font-family:var(--mono);font-size:.78rem;font-weight:700;border-radius:999px;
+    padding:3px 11px;margin-top:6px}
+  .strict-note{margin-top:30px;background:var(--sand);border-left:5px solid var(--gold);
+    border-radius:12px;padding:18px 22px}
+  .strict-note p{margin:0;color:var(--ink)}
+
+  /* Hash chain explainer */
+  .dark{background:var(--espresso);color:#f7e8d2}
+  .dark h2,.dark h3{color:#fff4e0}
+  .dark .section-head p,.dark p{color:#dec7a8}
+  .dark .eyebrow{color:#f0b95c}
+  .hashflow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin:8px 0 30px}
+  .hashnode{flex:1 1 150px;background:var(--espresso-2);border:1px solid #5a3a1e;
+    border-radius:14px;padding:16px;text-align:center}
+  .hashnode b{display:block;color:#fff4e0;font-family:var(--serif);margin-bottom:4px}
+  .hashnode code{font-family:var(--mono);font-size:.74rem;color:#f0b95c;word-break:break-all}
+  .hashlink{align-self:center;padding:0 7px;color:#f0b95c;font-weight:800;font-size:1.15rem}
+  .dark .card{background:var(--espresso-2);border-color:#5a3a1e}
+  .dark .card p{color:#dec7a8}
+
+  /* Demo batches */
+  .batch-card{display:flex;flex-direction:column;overflow:hidden;padding:0}
+  .batch-art{height:118px;position:relative}
+  .batch-art svg{width:100%;height:100%;display:block}
+  .demo-badge{position:absolute;top:14px;right:14px;background:#fff;color:var(--terra-dark);
+    border:2px solid var(--terra);font-size:.7rem;font-weight:800;letter-spacing:.12em;
+    padding:4px 10px;border-radius:999px;text-transform:uppercase}
+  .batch-body{padding:24px 26px 26px;display:flex;flex-direction:column;flex:1}
+  .batch-body .region{color:var(--leaf);font-weight:700;font-size:.9rem;
+    text-transform:uppercase;letter-spacing:.08em;margin-bottom:.4em}
+  .facts{list-style:none;margin:14px 0;padding:14px 0;border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;
+    font-size:.92rem}
+  .facts span{display:block;color:var(--muted);font-size:.74rem;text-transform:uppercase;
+    letter-spacing:.09em;font-weight:700}
+  .tasting{font-family:var(--serif);font-style:italic;color:var(--muted)}
+  .batch-actions{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .batch-code{font-family:var(--mono);font-weight:700;font-size:.92rem;margin-right:auto}
+
+  /* Passport explorer */
+  .explorer{margin-top:44px}
+  .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:0}
+  .tab{font:inherit;font-weight:700;cursor:pointer;border:1.5px solid var(--line);
+    background:var(--paper);color:var(--muted);border-radius:14px 14px 0 0;
+    padding:12px 20px;border-bottom:none}
+  .tab[aria-selected="true"]{background:var(--paper);color:var(--ink);
+    box-shadow:inset 0 4px 0 var(--terra)}
+  .tab-panel{background:var(--paper);border:1.5px solid var(--line);border-radius:0 18px 18px 18px;
+    padding:30px;box-shadow:var(--shadow-sm)}
+  .timeline{list-style:none;margin:22px 0 0;padding:0;position:relative}
+  .timeline::before{content:"";position:absolute;left:19px;top:16px;bottom:16px;width:3px;
+    background:repeating-linear-gradient(180deg,var(--gold) 0 7px,transparent 7px 13px)}
+  .timeline li{display:flex;gap:20px;padding:13px 0;position:relative}
+  .timeline .dot{flex:none;width:41px;height:41px;border-radius:50%;background:var(--leaf);
+    color:#fff;display:grid;place-items:center;z-index:1;border:3px solid var(--paper);
+    box-shadow:0 0 0 1.5px var(--line);font-size:1.05rem}
+  .timeline li:last-child .dot{background:var(--terra)}
+  .timeline .who{font-weight:700}
+  .timeline .where{color:var(--leaf);font-weight:600;font-size:.93rem}
+  .timeline .note{color:var(--muted);margin:.25em 0 0;max-width:52em}
+
+  /* Verify */
+  .verify-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:start}
+  .verify-form label{font-weight:700;display:block;margin-bottom:8px}
+  .verify-row{display:flex;gap:12px;flex-wrap:wrap}
+  .verify-row input{flex:1 1 230px;font:inherit;font-family:var(--mono);font-size:1.12rem;
+    letter-spacing:.06em;text-transform:uppercase;padding:13px 16px;border:2px solid var(--sand-2);
+    border-radius:12px;background:#fff;color:var(--ink)}
+  .verify-row input:focus{border-color:var(--terra);outline:3px solid rgba(201,138,27,.35)}
+  .hint{font-size:.9rem;color:var(--muted);margin-top:10px}
+  .hint button{font:inherit;font-family:var(--mono);font-size:.86rem;background:var(--sand);
+    border:1px solid var(--line);border-radius:8px;padding:2px 9px;cursor:pointer;color:var(--ink)}
+  .hint button:hover{background:var(--sand-2)}
+  .result{margin-top:22px;border-radius:14px;padding:18px 20px;display:none}
+  .result.show{display:block}
+  .result.ok{background:var(--leaf-soft);border:1.5px solid var(--leaf)}
+  .result.warn{background:#fdf0d7;border:1.5px solid var(--gold)}
+  .result.err{background:#fbe9e2;border:1.5px solid var(--terra)}
+  .result .url{font-family:var(--mono);font-size:.86rem;word-break:break-all;
+    background:rgba(255,255,255,.75);border-radius:9px;padding:10px 13px;margin:10px 0}
+  .result-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .print-card{background:var(--paper);border:2px dashed var(--sand-2);border-radius:18px;
+    padding:26px;text-align:center}
+  .print-card .pc-code{font-family:var(--mono);font-size:1.5rem;font-weight:800;
+    letter-spacing:.05em;margin:.2em 0}
+  .print-card .pc-url{font-family:var(--mono);font-size:.78rem;color:var(--muted);
+    word-break:break-all}
+  .print-card p{color:var(--muted);font-size:.93rem}
+
+  /* Trust */
+  .trust-list{list-style:none;margin:0;padding:0}
+  .trust-list li{padding:11px 0 11px 36px;position:relative;border-bottom:1px solid var(--line)}
+  .trust-list li:last-child{border-bottom:none}
+  .trust-list li::before{content:"✓";position:absolute;left:4px;top:9px;width:23px;height:23px;
+    border-radius:50%;background:var(--leaf);color:#fff;font-size:.8rem;font-weight:800;
+    display:grid;place-items:center}
+  .trust-list.no li::before{content:"✕";background:var(--terra)}
+  .trust-list b{display:block}
+  .trust-list span{color:var(--muted);font-size:.95rem}
+
+  details{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:18px 22px;margin-bottom:14px}
+  summary{font-weight:700;cursor:pointer;font-family:var(--serif);font-size:1.08rem}
+  details p{color:var(--muted);margin-top:.7em}
+
+  footer.site{background:var(--espresso);color:#dec7a8;padding:52px 0 40px}
+  footer.site h3{color:#fff4e0}
+  footer.site a{color:#f0b95c}
+  .footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:34px}
+  .footer-grid ul{list-style:none;margin:0;padding:0}
+  .footer-grid li{margin-bottom:9px}
+  .placeholder-tag{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+    border:1px solid #8a6a45;border-radius:999px;padding:1px 8px;margin-left:7px;color:#f0b95c}
+  .fineprint{border-top:1px solid #4a2f18;margin-top:36px;padding-top:20px;font-size:.88rem}
+
+  @media (max-width:980px){
+    .hero-grid,.verify-grid{grid-template-columns:1fr}
+    .grid-4{grid-template-columns:1fr 1fr}
+    .grid-3{grid-template-columns:1fr}
+    .footer-grid{grid-template-columns:1fr}
+    nav.main a:not(.btn){display:none}
+  }
+  @media (max-width:600px){
+    section{padding:54px 0}
+    .grid-4,.grid-2{grid-template-columns:1fr}
+    .tab-panel{padding:22px}
+    .hashlink{transform:rotate(90deg);padding:4px 0;margin:0 auto}
+    .hashflow{flex-direction:column}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none !important}
+  }
+  @media print{
+    body *{visibility:hidden}
+    .print-card,.print-card *{visibility:visible}
+    .print-card{position:absolute;inset:24px auto auto 24px;width:420px}
+    .print-card .btn{display:none}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <div class="wrap site-bar">
+    <a class="brand" href="#top" aria-label="JejakPanen home">
+      <svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="24" rx="15" ry="20" fill="#a84a24" transform="rotate(18 24 24)"/><path d="M17 8c9 8-5 14 3 22 5 5 8 8 9 12" fill="none" stroke="#fff8ec" stroke-width="3.4" stroke-linecap="round" transform="rotate(18 24 24)"/></svg>
+      <span>JejakPanen<small>Coffee provenance · Gno.land</small></span>
+    </a>
+    <nav class="main" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#demo">Demo batches</a>
+      <a href="#trust">Trust &amp; limits</a>
+      <a class="btn small" href="#verify">Verify a batch</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<!-- ============================= HERO ============================= -->
+<div class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Indonesian coffee · hash-chain attestation · Gno.land</p>
+      <h1>Every harvest leaves a trail. Now anyone can follow it.</h1>
+      <p class="gloss"><i>Jejak</i> = trail, <i>panen</i> = harvest — JejakPanen is the harvest trail.</p>
+      <p class="lede">A bag of Gayo, Toraja, or Kintamani coffee usually asks you to
+        trust a label. JejakPanen replaces the label with a trail: the farmer
+        (<i>petani</i>), cooperative (<i>koperasi</i>), processor, and roaster each
+        sign one attestation on Gno.land, in strict order, each one hash-chained
+        to the last. Hold the batch code, and you can check the whole journey
+        in your browser — no account, no wallet, no permission.</p>
+      <div class="hero-ctas">
+        <a class="btn" href="#verify">Verify a batch code</a>
+        <a class="btn ghost" href="#demo">Meet the 3 demo batches</a>
+      </div>
+      <ul class="trust-chips">
+        <li><b>4</b> signed handovers</li>
+        <li><b>0</b> coins held — no escrow</li>
+        <li><b>0</b> edits — history is append-only</li>
+        <li><b>1</b> code to check it all</li>
+      </ul>
+    </div>
+
+    <div class="passport" aria-label="Example batch passport for demo batch DEMO-GAYO-01">
+      <div class="passport-head">
+        <div>
+          <h3>Gayo Highlands Wet-Hulled Lot</h3>
+          <p class="origin">Takengon, Central Aceh, Sumatra · Arabica Gayo 1 · 420 kg</p>
+        </div>
+        <div class="stamp demo">Demo<br>data</div>
+      </div>
+      <div class="code-line"><span>Batch code</span> DEMO-GAYO-01</div>
+      <ol class="chain">
+        <li><span class="dot" aria-hidden="true">🌱</span><div><b>Farmer — <i>petani</i></b><small>Hand-picked at ~1,450 m, delivered same day</small></div></li>
+        <li><span class="dot" aria-hidden="true">🤝</span><div><b>Cooperative — <i>koperasi</i></b><small>Sorted, weighed, sealed &amp; tagged</small></div></li>
+        <li><span class="dot" aria-hidden="true">⚙️</span><div><b>Processor — wet mill</b><small><i>Giling basah</i> (wet-hulled), dried to ~12%</small></div></li>
+        <li><span class="dot" aria-hidden="true">🔥</span><div><b>Roaster — Jakarta</b><small>Sealed sacks checked against the code · <b>verified</b></small></div></li>
+      </ol>
+      <p class="hash-line"><b>Demo document hash</b> 6fe0ae13…e0385 · each attestation
+        hashes the one before it, so rewriting any step breaks every hash after it.</p>
+    </div>
+  </div>
+  <svg class="terraces" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 160 L0 105 Q240 60 480 92 T960 84 T1440 70 L1440 160 Z" fill="#cfe0c8"/>
+    <path d="M0 160 L0 128 Q260 92 540 116 T1080 110 T1440 102 L1440 160 Z" fill="#a9c69b"/>
+    <path d="M0 160 L0 146 Q320 122 700 138 T1440 132 L1440 160 Z" fill="#7fa873"/>
+  </svg>
+</div>
+
+<div class="term-strip" aria-hidden="true">
+  <b>petani</b> farmer &nbsp;·&nbsp; <b>koperasi</b> cooperative &nbsp;·&nbsp;
+  <b>giling basah</b> wet-hulling &nbsp;·&nbsp; <b>subak abian</b> Bali's farmer groups
+  &nbsp;·&nbsp; <b>jejak panen</b> the harvest trail
+</div>
+
+<!-- ============================= WHY ============================= -->
+<section aria-labelledby="why-h">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Why a trail?</p>
+      <h2 id="why-h">Origin claims are easy to print. Provenance should be easy to check.</h2>
+      <p>Indonesian coffee passes through many hands before it reaches a cup, and
+        the farmer — the person who did the hardest work — is usually the first
+        name lost along the way.</p>
+    </div>
+    <div class="grid-3">
+      <article class="card">
+        <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#a84a24" stroke-width="1.8"><path d="M12 21c-4-3.5-7-6.6-7-10a7 7 0 0 1 14 0c0 3.4-3 6.5-7 10Z"/><circle cx="12" cy="11" r="2.6"/></svg></div>
+        <h3>The farmer disappears</h3>
+        <p>By the time a lot is blended, bagged, and branded, “single origin” may
+          mean a region — not a person, a farm, or a harvest date. JejakPanen
+          starts the record with the <i>petani</i>, by name and place.</p>
+      </article>
+      <article class="card">
+        <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#a84a24" stroke-width="1.8"><path d="M4 7h13M4 12h16M4 17h10"/><path d="m17 4 3 3-3 3" stroke-linecap="round"/></svg></div>
+        <h3>Paper trails can be rewritten</h3>
+        <p>Spreadsheets and certificates live wherever their owner keeps them.
+          Here, each handover is signed by a different actor and hash-chained
+          on-chain: change one note later, and the chain no longer verifies.</p>
+      </article>
+      <article class="card">
+        <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#a84a24" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.3-4.3" stroke-linecap="round"/></svg></div>
+        <h3>Checking should take seconds</h3>
+        <p>No app install, no login, no token. A code printed on a sack or a bag
+          opens the batch's public timeline on gnoweb — the same page a judge,
+          a roaster, or a curious drinker sees.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= HOW ============================= -->
+<section id="how" aria-labelledby="how-h" style="padding-top:20px">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">How it works</p>
+      <h2 id="how-h">Four hands, four signatures, one unbroken chain</h2>
+      <p>An organizer registers a batch and names its four actors up front — four
+        distinct addresses, fixed before the journey starts. Then each actor, and
+        only that actor, can attest their stage, in order.</p>
+    </div>
+    <div class="grid-4">
+      <article class="card stage-card">
+        <span class="stage-num" aria-hidden="true">1</span>
+        <h3>Farmer</h3>
+        <p class="role-id">petani — where it begins</p>
+        <p>Attests the harvest: where the cherries were picked, when, and a hash
+          of the harvest document or photo kept off-chain.</p>
+        <span class="status-chip">→ registered</span>
+      </article>
+      <article class="card stage-card">
+        <span class="stage-num" aria-hidden="true">2</span>
+        <h3>Cooperative</h3>
+        <p class="role-id">koperasi — first collection</p>
+        <p>Attests receipt: weight checked, lot sorted, sealed, and tagged with
+          its batch code at the collection point.</p>
+        <span class="status-chip">→ in_transit</span>
+      </article>
+      <article class="card stage-card">
+        <span class="stage-num" aria-hidden="true">3</span>
+        <h3>Processor</h3>
+        <p class="role-id">wet mill / washing station</p>
+        <p>Attests processing: <i>giling basah</i> in Gayo, fully washed in Toraja,
+          wet-processed in Kintamani — method and moisture on record.</p>
+        <span class="status-chip">→ processing</span>
+      </article>
+      <article class="card stage-card">
+        <span class="stage-num" aria-hidden="true">4</span>
+        <h3>Roaster</h3>
+        <p class="role-id">the last handover</p>
+        <p>Attests arrival: sealed sacks checked against the code before the
+          first roast. The chain is complete — and stays public.</p>
+        <span class="status-chip">→ roasted → verified</span>
+      </article>
+    </div>
+    <div class="strict-note">
+      <p><strong>Strict by construction:</strong> no stage can be skipped, repeated,
+        or signed by the wrong actor; a recalled batch can never be attested again,
+        and the recall — with its reason — stays visible forever. There is no
+        admin edit and no delete. If it happened on the trail, it stays on the trail.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= HASH CHAIN ============================= -->
+<section class="dark" aria-labelledby="chain-h">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Under the hood, in plain words</p>
+      <h2 id="chain-h">Each signature seals the one before it</h2>
+      <p>Every attestation's hash is computed from the previous hash plus its own
+        stage, actor, location, note, document hash, and timestamp. The realm
+        exposes <code>VerifyChain(code)</code>, which recomputes the genesis hash
+        and every attestation from scratch — so tampering with any field, at any
+        stage, makes verification fail.</p>
+    </div>
+    <div class="hashflow" aria-label="Hash chain: genesis, farmer, cooperative, processor, roaster">
+      <div class="hashnode"><b>Genesis</b><code>sha256(code · organizer · doc · time)</code></div>
+      <span class="hashlink" aria-hidden="true">→</span>
+      <div class="hashnode"><b>🌱 Farmer</b><code>hash(prev · stage 0 · …)</code></div>
+      <span class="hashlink" aria-hidden="true">→</span>
+      <div class="hashnode"><b>🤝 Cooperative</b><code>hash(prev · stage 1 · …)</code></div>
+      <span class="hashlink" aria-hidden="true">→</span>
+      <div class="hashnode"><b>⚙️ Processor</b><code>hash(prev · stage 2 · …)</code></div>
+      <span class="hashlink" aria-hidden="true">→</span>
+      <div class="hashnode"><b>🔥 Roaster</b><code>head hash · verified</code></div>
+    </div>
+    <div class="grid-3">
+      <article class="card"><h3>Documents stay off-chain</h3>
+        <p>Receipts and photos are hashed (SHA-256) and only the hash goes
+          on-chain — proof a document existed and hasn't changed, without
+          publishing anyone's paperwork.</p></article>
+      <article class="card"><h3>Actors are fixed up front</h3>
+        <p>The four actor addresses are named at registration and must all be
+          distinct. Nobody can quietly substitute a different signer mid-journey.</p></article>
+      <article class="card"><h3>Reading is free &amp; public</h3>
+        <p>The timeline, verification summary, and chain check are read functions
+          rendered by the realm itself on gnoweb — no indexer to trust.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= DEMO BATCHES ============================= -->
+<section id="demo" aria-labelledby="demo-h">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Demo batches · clearly labelled demo data</p>
+      <h2 id="demo-h">Three islands, three processes, three journeys</h2>
+      <p>These seeded batches use fictional farmers, cooperatives, mills, and
+        roasteries in real coffee regions — so you can walk the full trail today.
+        Their codes carry the reserved <code>DEMO-</code> prefix, which real
+        batches can never use: demo data can never masquerade as the real thing.</p>
+    </div>
+
+    <div class="grid-3">
+      <article class="card batch-card">
+        <div class="batch-art" aria-hidden="true">
+          <svg viewBox="0 0 400 118" preserveAspectRatio="none"><rect width="400" height="118" fill="#f3e3c8"/><path d="M0 118 L90 38 L160 84 L240 22 L330 78 L400 40 L400 118 Z" fill="#24513d"/><path d="M0 118 L70 70 L170 104 L280 58 L400 96 L400 118 Z" fill="#3d7a55"/><circle cx="336" cy="30" r="16" fill="#e9a13b"/></svg>
+          <span class="demo-badge">Demo data</span>
+        </div>
+        <div class="batch-body">
+          <p class="region">Gayo · Aceh, Sumatra</p>
+          <h3>Gayo Highlands Wet-Hulled Lot</h3>
+          <p>Around Takengon at ~1,450 m, <i>giling basah</i> — wet-hulling the
+            parchment while still moist — gives Gayo its deep, earthy cup.</p>
+          <ul class="facts">
+            <li><span>Variety</span>Arabica Gayo 1</li>
+            <li><span>Process</span>Wet-hulled</li>
+            <li><span>Harvest</span>2026-10-18</li>
+            <li><span>Weight</span>420 kg</li>
+          </ul>
+          <p class="tasting">Demo tasting note: dark chocolate, cedar, warm spice.</p>
+          <div class="batch-actions">
+            <span class="batch-code">DEMO-GAYO-01</span>
+            <button class="btn small" type="button" data-view-code="DEMO-GAYO-01">View on gnoweb</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card batch-card">
+        <div class="batch-art" aria-hidden="true">
+          <svg viewBox="0 0 400 118" preserveAspectRatio="none"><rect width="400" height="118" fill="#f7e8cf"/><path d="M0 118 L60 52 L150 92 L225 30 L315 88 L400 48 L400 118 Z" fill="#6b4423"/><path d="M0 118 L110 76 L210 106 L320 66 L400 100 L400 118 Z" fill="#a84a24"/><circle cx="58" cy="28" r="15" fill="#e9a13b"/></svg>
+          <span class="demo-badge">Demo data</span>
+        </div>
+        <div class="batch-body">
+          <p class="region">Toraja · South Sulawesi</p>
+          <h3>Toraja Sapan Washed Lot</h3>
+          <p>Smallholders around Sapan grow Arabica at ~1,300 m; this lot is fully
+            washed at a mountain station and dried on raised beds.</p>
+          <ul class="facts">
+            <li><span>Variety</span>Arabica S795</li>
+            <li><span>Process</span>Fully washed</li>
+            <li><span>Harvest</span>2026-09-27</li>
+            <li><span>Weight</span>310 kg</li>
+          </ul>
+          <p class="tasting">Demo tasting note: brown sugar, red fruit, warm spice.</p>
+          <div class="batch-actions">
+            <span class="batch-code">DEMO-TORAJA-01</span>
+            <button class="btn small" type="button" data-view-code="DEMO-TORAJA-01">View on gnoweb</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card batch-card">
+        <div class="batch-art" aria-hidden="true">
+          <svg viewBox="0 0 400 118" preserveAspectRatio="none"><rect width="400" height="118" fill="#fdeed3"/><path d="M0 118 L120 30 L210 80 L300 26 L400 74 L400 118 Z" fill="#2e6b4f"/><path d="M0 118 L90 82 L200 108 L310 74 L400 104 L400 118 Z" fill="#e9a13b" opacity=".85"/><circle cx="200" cy="26" r="15" fill="#d97b2f"/></svg>
+          <span class="demo-badge">Demo data</span>
+        </div>
+        <div class="batch-body">
+          <p class="region">Kintamani · Bali</p>
+          <h3>Kintamani Citrus Washed Lot</h3>
+          <p>On volcanic slopes at ~1,250 m, coffee grows among citrus trees under
+            the <i>subak abian</i>, Bali's traditional dryland farmer groups.</p>
+          <ul class="facts">
+            <li><span>Variety</span>Arabica Kintamani</li>
+            <li><span>Process</span>Wet process</li>
+            <li><span>Harvest</span>2026-08-16</li>
+            <li><span>Weight</span>260 kg</li>
+          </ul>
+          <p class="tasting">Demo tasting note: orange zest, honey, lemongrass.</p>
+          <div class="batch-actions">
+            <span class="batch-code">DEMO-BALI-01</span>
+            <button class="btn small" type="button" data-view-code="DEMO-BALI-01">View on gnoweb</button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Interactive passport explorer -->
+    <div class="explorer">
+      <h3 style="margin-bottom:16px">Walk a demo trail, stage by stage</h3>
+      <div class="tabs" role="tablist" aria-label="Demo batches">
+        <button class="tab" role="tab" id="tab-DEMO-GAYO-01" aria-controls="panel-passport"
+          aria-selected="true" data-batch="DEMO-GAYO-01" type="button">🌋 Gayo · DEMO-GAYO-01</button>
+        <button class="tab" role="tab" id="tab-DEMO-TORAJA-01" aria-controls="panel-passport"
+          aria-selected="false" data-batch="DEMO-TORAJA-01" type="button">⛰️ Toraja · DEMO-TORAJA-01</button>
+        <button class="tab" role="tab" id="tab-DEMO-BALI-01" aria-controls="panel-passport"
+          aria-selected="false" data-batch="DEMO-BALI-01" type="button">🍊 Bali · DEMO-BALI-01</button>
+      </div>
+      <div class="tab-panel" id="panel-passport" role="tabpanel" aria-labelledby="tab-DEMO-GAYO-01">
+        <div id="passport-content"><!-- filled by script; demo data mirrors docs/seed-story.md --></div>
+        <noscript><p>The interactive trail needs JavaScript. The three demo codes are
+          DEMO-GAYO-01, DEMO-TORAJA-01, and DEMO-BALI-01 — type one into the
+          verifier below, or open it on gnoweb once the realm address is live.</p></noscript>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= VERIFY ============================= -->
+<section id="verify" aria-labelledby="verify-h" style="background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Verify by code</p>
+      <h2 id="verify-h">Got a code on a sack or a bag? Follow its trail.</h2>
+      <p>Type the batch code and we'll build its public gnoweb page — the realm's
+        own rendering of the full timeline, straight from Gno.land's Onyx testnet.</p>
+    </div>
+    <div class="verify-grid">
+      <div>
+        <form class="verify-form" id="verify-form" novalidate>
+          <label for="code-input">Batch code</label>
+          <div class="verify-row">
+            <input id="code-input" name="code" type="text" autocomplete="off"
+              autocapitalize="characters" spellcheck="false" maxlength="24"
+              placeholder="e.g. DEMO-GAYO-01" aria-describedby="code-hint">
+            <button class="btn" type="submit">Build verification link</button>
+          </div>
+          <p class="hint" id="code-hint">Codes are 4–24 characters: A–Z, 0–9, and hyphens.
+            Try a demo:
+            <button type="button" data-try-code="DEMO-GAYO-01">DEMO-GAYO-01</button>
+            <button type="button" data-try-code="DEMO-TORAJA-01">DEMO-TORAJA-01</button>
+            <button type="button" data-try-code="DEMO-BALI-01">DEMO-BALI-01</button>
+          </p>
+        </form>
+        <div class="result" id="verify-result" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="print-card" id="print-card" aria-label="Printable verification card">
+        <p style="margin:0"><strong>JejakPanen</strong> · batch passport</p>
+        <p class="pc-code" id="pc-code">DEMO-GAYO-01</p>
+        <p>Scan the trail, not just the label.<br>
+          Open this link to see who handled this coffee,<br>where, and in what order:</p>
+        <p class="pc-url" id="pc-url">—</p>
+        <p><span class="demo-badge" style="position:static" id="pc-badge">Demo data</span></p>
+        <button class="btn ghost small" type="button" id="print-btn">Print this card</button>
+        <p style="font-size:.82rem;margin-top:14px">Roasters &amp; cooperatives: print one
+          card per sack or retail bag. The code is the key — the chain does the rest.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= TRUST ============================= -->
+<section id="trust" aria-labelledby="trust-h">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Trust &amp; limits — stated plainly</p>
+      <h2 id="trust-h">What JejakPanen guarantees, and what it doesn't</h2>
+      <p>A provenance tool that overclaims is worse than none. Here is the honest
+        boundary, the same one written into the realm itself.</p>
+    </div>
+    <div class="grid-2">
+      <article class="card">
+        <h3>✓ What the chain guarantees</h3>
+        <ul class="trust-list">
+          <li><b>No escrow, ever</b><span>The realm holds no money and rejects
+            attached coins on every mutator — funds can never get stuck here.</span></li>
+          <li><b>History cannot be edited or deleted</b><span>No admin function
+            rewrites an attestation. A recall is an overlay with a public reason,
+            never an erasure.</span></li>
+          <li><b>Order and authorship are enforced</b><span>Four distinct actors,
+            fixed at registration, attest in strict sequence. Wrong signer,
+            skipped stage, or repeat: the call panics.</span></li>
+          <li><b>Tampering is detectable</b><span>Every attestation hashes the
+            previous one; <code>VerifyChain</code> recomputes the whole chain
+            for anyone, for free.</span></li>
+          <li><b>Demo data is labelled</b><span>Seeded batches carry the reserved
+            <code>DEMO-</code> prefix and a visible DEMO DATA label — they can
+            never pass as real coffee.</span></li>
+        </ul>
+      </article>
+      <article class="card">
+        <h3>✕ What it does not claim</h3>
+        <ul class="trust-list no">
+          <li><b>An attestation is a signed claim, not physical proof</b><span>The
+            chain proves <i>who claimed what, where, and when</i> — it cannot
+            taste the cup or weigh the sack. Accountability, not magic.</span></li>
+          <li><b>Documents live off-chain</b><span>Only their SHA-256 hashes are
+            on-chain. If a receipt is lost, its hash still proves it existed
+            unchanged — but cannot recreate it.</span></li>
+          <li><b>Keys are identities</b><span>An actor is their Gno.land address.
+            A lost or shared key is a lost or shared identity; cooperatives
+            must guard theirs like a stamp and seal.</span></li>
+          <li><b>Testnet first</b><span>The demo runs on the Onyx testnet. Treat
+            demo batches as a rehearsal of the trail, not a market.</span></li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= FAQ ============================= -->
+<section aria-labelledby="faq-h" style="padding-top:10px">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Questions</p>
+      <h2 id="faq-h">Before you ask</h2>
+    </div>
+    <details>
+      <summary>Do I need a wallet or an account to verify a batch?</summary>
+      <p>No. Verification is a public read: the code opens the batch timeline on
+        gnoweb, rendered by the realm itself. Only the four actors and the
+        organizer ever sign anything.</p>
+    </details>
+    <details>
+      <summary>Why Gno.land?</summary>
+      <p>Realms are readable, persistent programs with built-in rendering — the
+        provenance logic and its public pages live in one auditable place, and
+        anyone can read the source that enforces the rules above. JejakPanen's
+        name deliberately avoids the “Gno” prefix: it's a coffee trail first,
+        built on Gno.land.</p>
+    </details>
+    <details>
+      <summary>What happens if a batch is recalled?</summary>
+      <p>Only the organizer can recall, a reason is required, and it is
+        irreversible. The batch stops accepting attestations, but its full
+        history — including the recall — stays readable forever. Nothing is
+        quietly deleted.</p>
+    </details>
+    <details>
+      <summary>Are the three demo batches real coffee?</summary>
+      <p>No — and they say so. The farmers, cooperatives, mills, and roasteries
+        are fictional; the regions, varieties, and processes are real Indonesian
+        coffee geography. Demo codes use the reserved <code>DEMO-</code> prefix
+        that real batches can never claim.</p>
+    </details>
+    <details>
+      <summary>Who is this for, beyond the hackathon?</summary>
+      <p>Cooperatives that want their members' names to travel with the coffee,
+        roasters who want origin claims they can defend, and drinkers who want
+        to meet the trail behind the cup. The realm is small on purpose: four
+        signatures, one chain, no escrow.</p>
+    </details>
+  </div>
+</section>
+</main>
+
+<!-- ============================= FOOTER ============================= -->
+<footer class="site">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h3>JejakPanen</h3>
+        <p>Indonesian coffee provenance with hash-chain attestations on Gno.land.
+          <i>Jejak</i> (trail) + <i>panen</i> (harvest): from <i>petani</i> to
+          roaster, every handover signed, ordered, and open to check.</p>
+        <p>Built for the Gnome Tavern Hackathon. Demo batches are fictional and
+          labelled DEMO DATA; no real coffee, farmers, or partners are claimed.</p>
+      </div>
+      <div>
+        <h3>Explore</h3>
+        <ul>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#demo">Demo batches</a></li>
+          <li><a href="#verify">Verify a batch</a></li>
+          <li><a href="#trust">Trust &amp; limits</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>On-chain &amp; code</h3>
+        <ul>
+          <li><a id="footer-realm-link" href="#verify">Realm on Onyx testnet (gnoweb)</a><span class="placeholder-tag" id="footer-realm-tag">pending deploy</span></li>
+          <li><a href="https://onyx.testnets.gno.land" rel="noopener">Onyx testnet explorer</a></li>
+          <li><a href="https://github.com/xkreyss-arch/jejakpanen" rel="noopener">GitHub repository</a><span class="placeholder-tag">placeholder</span></li>
+          <li><a href="https://gno.land" rel="noopener">Gno.land</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="fineprint">© <span id="year">2026</span> JejakPanen team · Single static page,
+      no trackers, no external dependencies — it works opened straight from disk.
+      The realm address is set in one place (<code>REALM_ADDR</code>) when deployment goes live.</p>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* =====================================================================
+   OPS / PM — DEPLOYMENT SWITCH (the only line to change at go-live):
+   Replace "REPLACE_ME" with the deployer g1 address that owns the realm,
+   e.g. REALM_ADDR = "g1abc...xyz". Every gnoweb link on this page —
+   demo cards, verifier, printable card, footer — is built from this
+   single constant. Realm path: gno.land/r/<REALM_ADDR>/jejakpanen
+   ===================================================================== */
+const REALM_ADDR = "g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh";
+const GNOWEB_BASE = "https://onyx.testnets.gno.land";
+const REALM_LIVE = REALM_ADDR !== "REPLACE_ME" && REALM_ADDR.length > 0;
+
+function batchUrl(code) {
+  return GNOWEB_BASE + "/r/" + REALM_ADDR + "/jejakpanen:batch/" +
+    encodeURIComponent(code);
+}
+function realmUrl() {
+  return GNOWEB_BASE + "/r/" + REALM_ADDR + "/jejakpanen";
+}
+
+/* Demo data — mirrors docs/seed-story.md verbatim (codes, names, regions,
+   varieties, harvest dates, weights, locations, stage notes). All actors
+   are fictional and labelled demo. */
+const STAGE_META = [
+  { icon: "🌱", role: "Farmer",        id: "petani",   status: "registered"  },
+  { icon: "🤝", role: "Cooperative",   id: "koperasi", status: "in_transit"  },
+  { icon: "⚙️", role: "Processor",     id: "pengolah", status: "processing"  },
+  { icon: "🔥", role: "Roaster",       id: "penyangrai", status: "verified"  }
+];
+const DEMO_BATCHES = {
+  "DEMO-GAYO-01": {
+    name: "Gayo Highlands Wet-Hulled Lot (Demo)",
+    region: "Takengon, Central Aceh, Sumatra",
+    variety: "Arabica Gayo 1", harvest: "2026-10-18", weight: "420 kg",
+    stages: [
+      { actor: "Demo Farmer — Ibu Ratna (fictional)",
+        where: "Demo farm, Takengon, Central Aceh",
+        note: "Demo timeline 2026-10-18: ripe red cherries hand-picked at about 1,450 m and delivered to the cooperative the same day. [DEMO DATA]" },
+      { actor: "Koperasi Demo Tani Gayo (fictional)",
+        where: "Demo cooperative collection point, Takengon",
+        note: "Demo timeline 2026-10-19: 420 kg received, sorted and weighed at the collection point; lot sealed and tagged DEMO-GAYO-01. [DEMO DATA]" },
+      { actor: "Demo Processor — Takengon Wet Mill (fictional)",
+        where: "Demo wet mill, Takengon",
+        note: "Demo timeline 2026-10-24: wet-hulled (giling basah) and dried to about 12% moisture; green coffee bagged in sealed sacks. [DEMO DATA]" },
+      { actor: "Demo Roaster — Jakarta Roastery (fictional)",
+        where: "Demo roastery, Jakarta",
+        note: "Demo timeline 2026-11-12: sealed sacks received and checked against the batch code; first roast profile logged. Chain complete. [DEMO DATA]" }
+    ]
+  },
+  "DEMO-TORAJA-01": {
+    name: "Toraja Sapan Washed Lot (Demo)",
+    region: "Sapan, Tana Toraja, South Sulawesi",
+    variety: "Arabica S795", harvest: "2026-09-27", weight: "310 kg",
+    stages: [
+      { actor: "Demo Farmer — Pak Yohanis (fictional)",
+        where: "Demo farm, Sapan, Tana Toraja",
+        note: "Demo timeline 2026-09-27: cherries hand-picked at about 1,300 m and carried down to the cooperative collection point. [DEMO DATA]" },
+      { actor: "Koperasi Demo Toraja (fictional)",
+        where: "Demo cooperative collection point, Sapan",
+        note: "Demo timeline 2026-09-28: 310 kg received, floated and sorted; only dense, ripe cherries kept for the washed lot. [DEMO DATA]" },
+      { actor: "Demo Processor — Sapan Washing Station (fictional)",
+        where: "Demo washing station, Sapan",
+        note: "Demo timeline 2026-10-05: fully washed, fermented overnight and dried on raised beds to about 11% moisture. [DEMO DATA]" },
+      { actor: "Demo Roaster — Makassar Roastery (fictional)",
+        where: "Demo roastery, Makassar",
+        note: "Demo timeline 2026-10-28: sealed sacks received in Makassar and checked against the batch code; sample roast logged. [DEMO DATA]" }
+    ]
+  },
+  "DEMO-BALI-01": {
+    name: "Kintamani Citrus Washed Lot (Demo)",
+    region: "Kintamani, Bangli, Bali",
+    variety: "Arabica Kintamani", harvest: "2026-08-16", weight: "260 kg",
+    stages: [
+      { actor: "Demo Farmer — Ibu Made Ayu (fictional)",
+        where: "Demo farm, Kintamani, Bangli, Bali",
+        note: "Demo timeline 2026-08-16: cherries hand-picked at about 1,250 m among citrus trees and delivered to the subak abian. [DEMO DATA]" },
+      { actor: "Subak Abian Demo Kintamani (fictional)",
+        where: "Demo subak abian collection point, Kintamani",
+        note: "Demo timeline 2026-08-17: 260 kg received and sorted by the subak abian demo group; lot tagged DEMO-BALI-01. [DEMO DATA]" },
+      { actor: "Demo Processor — Kintamani Washing Station (fictional)",
+        where: "Demo washing station, Kintamani",
+        note: "Demo timeline 2026-08-24: wet-processed and sun-dried on raised beds; green coffee sealed for the trip to Denpasar. [DEMO DATA]" },
+      { actor: "Demo Roaster — Denpasar Roastery (fictional)",
+        where: "Demo roastery, Denpasar",
+        note: "Demo timeline 2026-09-15: sealed sacks received in Denpasar and checked against the batch code; first roast logged. [DEMO DATA]" }
+    ]
+  }
+};
+
+/* ---------- Interactive passport explorer ---------- */
+const passportContent = document.getElementById("passport-content");
+const panel = document.getElementById("panel-passport");
+const tabs = Array.from(document.querySelectorAll(".tab[data-batch]"));
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function renderPassport(code) {
+  const batch = DEMO_BATCHES[code];
+  if (!batch || !passportContent) return;
+  passportContent.textContent = "";
+
+  const head = el("div");
+  const title = el("h3", null, batch.name + " ");
+  const badge = el("span", "demo-badge", "Demo data");
+  badge.style.position = "static";
+  title.appendChild(badge);
+  head.appendChild(title);
+  head.appendChild(el("p", "origin",
+    batch.region + " · " + batch.variety + " · harvest " + batch.harvest +
+    " · " + batch.weight + " · code " + code + " · status verified"));
+  passportContent.appendChild(head);
+
+  const list = el("ol", "timeline");
+  batch.stages.forEach(function (stage, i) {
+    const meta = STAGE_META[i];
+    const li = el("li");
+    const dot = el("span", "dot", meta.icon);
+    dot.setAttribute("aria-hidden", "true");
+    li.appendChild(dot);
+    const body = el("div");
+    body.appendChild(el("span", "who",
+      meta.role + " (" + meta.id + ") — " + stage.actor + " "));
+    body.appendChild(el("span", "status-chip", "→ " + meta.status));
+    body.appendChild(el("div", "where", "📍 " + stage.where));
+    body.appendChild(el("p", "note", stage.note));
+    li.appendChild(body);
+    list.appendChild(li);
+  });
+  passportContent.appendChild(list);
+
+  const actions = el("div", "result-actions");
+  const viewBtn = el("button", "btn small", "View " + code + " on gnoweb");
+  viewBtn.type = "button";
+  viewBtn.addEventListener("click", function () { openBatch(code); });
+  actions.appendChild(viewBtn);
+  passportContent.appendChild(actions);
+}
+
+function selectTab(code, focus) {
+  tabs.forEach(function (tab) {
+    const active = tab.getAttribute("data-batch") === code;
+    tab.setAttribute("aria-selected", active ? "true" : "false");
+    tab.tabIndex = active ? 0 : -1;
+    if (active && focus) tab.focus();
+  });
+  if (panel) panel.setAttribute("aria-labelledby", "tab-" + code);
+  renderPassport(code);
+  updatePrintCard(code);
+}
+
+tabs.forEach(function (tab, i) {
+  tab.addEventListener("click", function () {
+    selectTab(tab.getAttribute("data-batch"), false);
+  });
+  tab.addEventListener("keydown", function (event) {
+    let next = null;
+    if (event.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+    if (event.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+    if (next) { event.preventDefault(); selectTab(next.getAttribute("data-batch"), true); }
+  });
+});
+
+/* ---------- Verify by code ---------- */
+const form = document.getElementById("verify-form");
+const input = document.getElementById("code-input");
+const result = document.getElementById("verify-result");
+const CODE_RE = /^[A-Z0-9-]{4,24}$/;
+
+function normalizeCode(raw) {
+  return String(raw || "").trim().toUpperCase();
+}
+function isValidCode(code) {
+  return CODE_RE.test(code);
+}
+
+function copyText(text, button) {
+  function done() {
+    if (!button) return;
+    const old = button.textContent;
+    button.textContent = "Copied ✓";
+    setTimeout(function () { button.textContent = old; }, 1800);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+  } else { fallback(); }
+  function fallback() {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "absolute";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) { /* link stays visible to copy by hand */ }
+    document.body.removeChild(ta);
+    done();
+  }
+}
+
+function showResult(kind, build) {
+  result.className = "result show " + kind;
+  result.textContent = "";
+  build(result);
+}
+
+function verifyCode(raw) {
+  const code = normalizeCode(raw);
+  if (!isValidCode(code)) {
+    showResult("err", function (box) {
+      box.appendChild(el("strong", null, "That code doesn't look right."));
+      box.appendChild(el("p", null,
+        "Batch codes are 4–24 characters using only A–Z, 0–9, and hyphens — " +
+        "for example DEMO-GAYO-01. Check the code on the sack or bag and try again."));
+    });
+    return null;
+  }
+  const url = batchUrl(code);
+  updatePrintCard(code);
+  if (!REALM_LIVE) {
+    showResult("warn", function (box) {
+      box.appendChild(el("strong", null,
+        "Link built for " + code + " — realm deployment pending."));
+      box.appendChild(el("p", null,
+        "The JejakPanen realm address hasn't been set on this page yet " +
+        "(REALM_ADDR is still REPLACE_ME), so this link will go live the " +
+        "moment OPS/PM fill in the deployer address at deployment. " +
+        "The demo trail above shows exactly what the on-chain page will contain."));
+      box.appendChild(el("div", "url", url));
+      const actions = el("div", "result-actions");
+      const copyBtn = el("button", "btn ghost small", "Copy link");
+      copyBtn.type = "button";
+      copyBtn.addEventListener("click", function () { copyText(url, copyBtn); });
+      actions.appendChild(copyBtn);
+      box.appendChild(actions);
+    });
+    return url;
+  }
+  showResult("ok", function (box) {
+    box.appendChild(el("strong", null, "Trail found for " + code + "."));
+    box.appendChild(el("p", null,
+      "Open the batch's public timeline on gnoweb — rendered by the realm " +
+      "itself from Gno.land's Onyx testnet. If the code doesn't exist, the " +
+      "realm page will say so; nothing here can fake a batch into being."));
+    box.appendChild(el("div", "url", url));
+    const actions = el("div", "result-actions");
+    const open = el("a", "btn small", "Open timeline on gnoweb ↗");
+    open.href = url;
+    open.target = "_blank";
+    open.rel = "noopener";
+    actions.appendChild(open);
+    const copyBtn = el("button", "btn ghost small", "Copy link");
+    copyBtn.type = "button";
+    copyBtn.addEventListener("click", function () { copyText(url, copyBtn); });
+    actions.appendChild(copyBtn);
+    box.appendChild(actions);
+  });
+  return url;
+}
+
+function openBatch(code) {
+  if (REALM_LIVE) {
+    window.open(batchUrl(code), "_blank", "noopener");
+    return;
+  }
+  input.value = code;
+  verifyCode(code);
+  document.getElementById("verify").scrollIntoView({ behavior: "smooth" });
+  input.focus({ preventScroll: true });
+}
+
+if (form) {
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    verifyCode(input.value);
+  });
+}
+document.querySelectorAll("[data-try-code]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    input.value = btn.getAttribute("data-try-code");
+    verifyCode(input.value);
+  });
+});
+document.querySelectorAll("[data-view-code]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    openBatch(btn.getAttribute("data-view-code"));
+  });
+});
+
+/* ---------- Printable verification card ---------- */
+const pcCode = document.getElementById("pc-code");
+const pcUrl = document.getElementById("pc-url");
+const pcBadge = document.getElementById("pc-badge");
+function updatePrintCard(code) {
+  if (!pcCode || !pcUrl) return;
+  pcCode.textContent = code;
+  pcUrl.textContent = batchUrl(code);
+  if (pcBadge) {
+    pcBadge.textContent = code.indexOf("DEMO-") === 0 ? "Demo data" : "JejakPanen batch";
+  }
+}
+const printBtn = document.getElementById("print-btn");
+if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
+
+/* ---------- Footer realm link + init ---------- */
+const footerRealm = document.getElementById("footer-realm-link");
+const footerTag = document.getElementById("footer-realm-tag");
+if (footerRealm && REALM_LIVE) {
+  footerRealm.href = realmUrl();
+  footerRealm.target = "_blank";
+  footerRealm.rel = "noopener";
+  if (footerTag) footerTag.remove();
+}
+document.getElementById("year").textContent = String(new Date().getFullYear());
+selectTab("DEMO-GAYO-01", false);
+</script>
+</body>
+</html>

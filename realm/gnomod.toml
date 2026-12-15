@@ -1,0 +1,7 @@
+# JejakPanen realm module.
+# PLACEHOLDER path: at deploy time OPS replaces the namespace segment with the
+# deployer address, i.e. module = "gno.land/r/<deployer-g1-address>/jejakpanen".
+# Nothing in jejakpanen.gno hard-codes this path (SeedDemo derives demo actor
+# addresses from cur.PkgPath() at runtime), so this is the only line to change.
+module = "gno.land/r/jejakpanen-dev/jejakpanen"
+gno = "0.9"

@@ -1,0 +1,107 @@
+# JejakPanen Sprint — STATUS (PM board)
+
+Target: submit DoraHacks sebelum **16 Des 2026 08.00 WIB** (screening/GPAS batch terakhir).
+Deadline final 18 Des 08.00 WIB. Mainnet deploy hanya bila organizer kirim GNOT / perintah baru.
+PM bertanggung jawab penuh ke Naufal. Interface: INTERFACE.md (FROZEN v1).
+
+## Struktur tim (1 PM + 12 agent)
+| Divisi | Agent | Peran | Milik file |
+|---|---|---|---|
+| PM | PM (saya) | scope, prioritas, integrasi, vonis | STATUS.md, INTERFACE.md |
+| Core Realm | CORE-LEAD | arsitek, review realm, interface | realm/*.gno (review) |
+| Core Realm | CORE-BUILDER | builder realm | realm/jejakpanen.gno |
+| Core Realm | CORE-TEST | builder test + Render | realm/*_test.gno, render di realm |
+| Product & Demo | PROD-LEAD | frontend + seed story | web/index.html |
+| Product & Demo | PROD-VISUAL | thumbnail, QR, video demo | assets/, video/ |
+| Deploy & Ops | OPS-LEAD | key, faucet, deploy, GPAS | ops/ (tanpa secret) |
+| Deploy & Ops | OPS-ENG | toolchain, smoke test, mainnet readiness | ops/ |
+| Submission & Docs | SUB-LEAD | repo GitHub, aturan, paket DoraHacks | docs/dorahacks-pack.md |
+| Submission & Docs | SUB-WRITER | README juri | README.md |
+| QC | QC-1 | defect hunting adversarial, severity | docs/qc-report.md |
+| QA | QA-1 | release gate, verifikasi independen | docs/qa-checklist.md |
+| Judgement | JUDGE-1 | simulasi juri rubrik resmi, GO/NO-GO | docs/judgement.md |
+
+Kepemilikan file eksklusif per divisi; integrasi hanya lewat PM.
+QC/QA/Judgement independen dari builder; tidak menulis fitur.
+
+## Gerbang submit (ketiganya wajib)
+- QC: nol defect Critical/High terbuka.
+- QA: checklist rilis lulus dengan bukti diverifikasi sendiri.
+- Judgement: >=85/100 (standar Naufal, naik dari 75), tiap dimensi >=70% bobotnya
+  (technical >=30/40, target kerja 32-34; user appeal/creativity/docs-demo masing-masing >=14/20). Technical <30 = NO-GO walau total 85.
+  Di bawah itu NO-GO; PM loop perbaikan dimensi terlemah lalu re-judge.
+  Target build sejak awal = 85, disampaikan ke semua divisi 15 Des ~08:10 WIB.
+- PM vonis akhir. Gagal gerbang + waktu habis = lapor jujur, jangan submit asal.
+
+## Checkpoint
+- [x] (a) Interface freeze — 15 Des ~08:10 WIB (INTERFACE.md v1)
+- [ ] (b) Realm test hijau (gno fmt/lint/test)
+- [ ] (c) QC putaran 1
+- [ ] (d) Testnet live + GPAS + smoke test
+- [ ] (e) QA verifikasi
+- [ ] (f) Judgement putaran 1 (>=75?)
+- [ ] (g) Perbaikan terarah + Judgement final
+- [ ] (h) Paket submit lengkap -> vonis PM -> verifikasi main agent -> submit
+
+## Fakta lapangan awal (PM, 15 Des ~08:06-08:10 WIB)
+- Environment: go/gno/gnokey BELUM terpasang. gh 2.102.0 ada; `gh auth status` menggantung >19 dtk (dibunuh) — akun aktif belum terverifikasi, SUB-LEAD wajib cek ulang dengan timeout.
+- Installer resmi gnolang/gno sudah dibaca PM (505 baris, sha256 46ee6517...): unduh binary release + verifikasi checksum. Pin v1.8.1. Instalasi berjalan di background sejak ~08:08 WIB (lambat, kemungkinan unduhan/API).
+- Onyx RPC hidup: network onyx-1, height 1.866.671 saat cek. Arch x86_64, glibc 2.39.
+- Kompetisi: 512 builds / 706 hacker saat sisa ~1 minggu; kategori jenuh DeFi/Games/DevTools.
+  JejakPanen masuk Social/consumer (~6%) + cerita lokal Indonesia.
+
+## Blocker / eskalasi ke Naufal
+- (antisipasi) Faucet Onyx hCaptcha: bila menghalangi, OPS-LEAD lapor alamat publik + instruksi 1 klik segera.
+- (antisipasi) KYC pemenang, keputusan beli GNOT: bukan sekarang.
+
+## Keputusan PM
+- 08:10 Scope dikunci sesuai INTERFACE.md. SeedDemo privileged + label DEMO + prefix DEMO- reserved.
+- 08:10 Tidak ada escrow uang. Tolak koin terlampir di semua mutator.
+- 08:10 Struktur 12 agent sesuai arahan Naufal, tanpa penyesuaian jumlah.
+
+## Log milestone
+- 08:06 Sprint dimulai. 08:10 Interface freeze. Spawn 12 agent paralel.
+
+## Rundown resmi (Naufal) — target submit 16 Des 07.00 WIB
+- 15 Des 08.10-09.00 kickoff/fondasi; faucet hCaptcha eskalasi maks 09.00.
+- 09.00-12.00 build putaran 1. 12.00 CHECKPOINT 1 (interface/compile/faucet; potong scope bila tertinggal).
+- 12.00-15.00 build putaran 2. 15.00 CHECKPOINT 2 (fmt/lint/test hijau wajib).
+- 15.00-17.00 deploy Onyx+GPAS+smoke; QC r1; naskah video. 17.00 CHECKPOINT 3 (live? darurat bila belum).
+- 17.00-19.00 fix QC, QA reproduksi, repo publik, video kasar. 19.00 CHECKPOINT 4.
+- 19.00-21.00 video final + paket DoraHacks + Judgement r1. 21.00 CHECKPOINT 5 (>=85 loop terlemah; <70 pivot).
+- 21.00-23.00 loop perbaikan 1. 23.00-01.00 Judgement r2; lolos 85 = feature freeze.
+- 16 Des 01.00-03.00 poles saja. 03.00-05.00 QA final + draft submit + QC nol Crit/High.
+- 05.00-06.00 buffer darurat. 06.00 HARD FREEZE + vonis PM. 07.00 TARGET SUBMIT. 08.00 cutoff screening.
+- 16 Des 20.00 cek batch GNOT; bila tiba 20.00-22.00 deploy mainnet + update link.
+- 17 Des QA mainnet; 20.00 update final selesai. 18 Des 08.00 deadline final.
+Aturan: checkpoint gagal/butuh Naufal -> lapor main agent. Di bawah standar 06.00 16 Des -> lapor jujur sebelum submit.
+- 08:12 SUB-WRITER selesai: README.md 316 baris, 13 placeholder TODO-LIVE. Seed-story belum ada saat penulisan; kode demo spesifik menyusul integrasi PM.
+
+## Aturan revisi & vonis (Naufal, 15 Des)
+1. Gagal QC/QA = revisi dulu, bukan lapor. Laporan ke Naufal hanya: lolos setelah revisi / direvisi maksimal tetap gagal berbukti / waktu terbukti tidak terkejar.
+2. Loop: temuan -> PM tugaskan pemilik+batas waktu -> perbaikan -> QC/QA uji ulang dari bukti baru -> ulangi selama jadwal memungkinkan. Catat defect, akar masalah, perbaikan, hasil uji ulang tiap putaran.
+3. Berhenti bila hitung mundur dari submit 16 Des 07.00 WIB membuktikan revisi+uji ulang+submit tidak muat tanpa melanggar gerbang. PM hentikan, tidak paksa submit bawah standar, lapor dengan perhitungan waktu.
+4. Dilarang asal memvonis (dua arah): vonis QC/QA/Judgement/PM wajib periksa bukti mentah, reproduksi, akar masalah, pembanding, uji penjelasan alternatif. Vonis tanpa bukti = tidak sah, ulangi.
+5. Eskalasi segera hanya blocker khusus Naufal (hCaptcha, keputusan uang).
+- 08:13 Toolchain TERPASANG: gno/gnokey/gnodev/gnoweb v1.8.1 di ~/.gno/bin, sha256 terverifikasi installer resmi. OPS-LEAD lanjut key+faucet; Core lanjut fmt/lint/test (cek kebutuhan GNOROOT).
+- 08:14 JUDGE-1 putaran 0: 46/100 kesiapan (bukan final), NO-GO sementara. Plafon desain saat ini diproyeksi 75-84 — BELUM tentu 85. Loop revisi PM: (1) realm+test adversarial hijau, (2) deploy Onyx+SeedDemo+verify Render per-langkah recomputed hash+QR nyata, (3) video <=2mnt paralel. Penembus 85: verifikasi tanpa wallet <2 menit, test adversarial dipamerkan, data demo kaya, kejujuran batas.
+- 08:14 PROD-LEAD selesai: web/index.html 55,6KB zero-dependency (REALM_ADDR=REPLACE_ME 1 baris), docs/seed-story.md 3 batch DEMO-GAYO-01/DEMO-TORAJA-01/DEMO-BALI-01, DocHash deterministik terverifikasi, konsistensi seed-frontend 12/12.
+- 08:14 SUB-LEAD selesai: akun aktif terkonfirmasi xkreyss-arch (gh api user; auth status menggantung, hindari). Repo publik https://github.com/xkreyss-arch/jejakpanen dibuat (kosong, belum push — integrasi PM). docs/dorahacks-pack.md siap tempel DO NOT SUBMIT YET. .gitignore anti-secret; scan secret bersih saat itu, wajib scan ulang sebelum push.
+- 08:16 OPS-LEAD: key jejakpanen-dev dibuat, alamat publik g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh, password mode 600 luar repo, mnemonic tidak dicetak. Faucet Onyx hCaptcha = BLOCKER khusus Naufal, dieskalasi 08:16. Saldo 0. Temuan: gnokey POST RPC gagal via proxy VM; rencana sign offline + broadcast GET. GNOROOT=~/workspace/gnome-tavern/gno-src (v1.8.1).
+- 08:17 CORE-LEAD: DESIGN.md selesai; realm 897 baris sesuai interface, fmt/lint bersih (bukti sendiri), test belum ada. GNOROOT resep terverifikasi: GNOROOT=~/.gno/gno-v1.8.1 (tarball tag resmi; contoh counter test PASS 2/2). Loop revisi: R1 Medium bidi spoof esc(), R2 Low renderVerify range check, R3 Low validasi bech32 aktor -> CORE-BUILDER. Genesis tidak mengikat field deskriptif (frozen, narasi jujur).
+
+## Rundown REVISI (Naufal, menggantikan rundown sebelumnya) — spare revisi ~6,5 jam
+15 Des: 08.10-09.00 fondasi | 09.00-11.30 build r1 | 11.30-12.00 SPARE1+CP1 | 12.00-14.30 build r2 | 14.30-15.00 SPARE2 test hijau+CP2 | 15.00-16.30 deploy Onyx/GPAS/smoke+QC r1 | 16.30-17.30 SPARE3+CP3 live wajib | 17.30-19.00 repo/README/video kasar/QA reproduksi | 19.00-20.00 SPARE4+CP4 | 20.00-21.00 video final+paket+Judgement r1 (85, tech 30+) | 21.00-23.00 SPARE UTAMA loop dimensi terlemah | 23.00-00.00 Judgement r2+QC/QA konfirmasi.
+16 Des: 00.00-02.00 SPARE FINAL (defect/docs/demo saja, tanpa fitur baru) | 02.00-03.00 QA final+draft submit | 03.00-05.00 SPARE DARURAT | 05.00-06.00 vonis PM | 06.00 HARD FREEZE | 07.00 SUBMIT | 08.00 cutoff | 20.00 cek GNOT/mainnet.
+17 Des QA mainnet, update final 20.00. 18 Des 08.00 deadline final.
+Aturan spare: hanya revisi temuan QC/QA/Judgement + pendalaman verifikasi, bukan scope baru. Spare tak terpakai -> fase berikutnya maju + putaran QC/Judgement ekstra. Spare habis gerbang belum lolos -> pakai spare berikutnya lebih awal, hitung ulang; tidak terkejar -> berhenti+lapor berbukti.
+- 08:18 PROD-VISUAL selesai r1: thumbnail 1280x720, logo, QR encoder vendored round-trip PASS v1-10, video demo 105,2 dtk 1280x720 caption terbakar (tanpa TTS lokal). QR masih placeholder alamat; regenerasi setelah alamat live (alamat sudah diketahui, PM integrasi).
+- 08:18 CORE-BUILDER selesai: realm 922 baris, R1/R2/R3 beres, verify per-langkah recomputed+preimage, SeedDemo verbatim seed-story. fmt/lint bersih; smoke test salinan /tmp PASS; recompute off-chain sha256 cocok. Deviasi kecil: status awaiting_farmer, SeedDemo retry no-op. Harness test: SetRealm inline, panic=abort pakai revive, init deployer kosong di gno test, aktor test wajib g1 valid.
+- 08:18 QR diregenerasi PM ke alamat realm nyata, round-trip PASS.
+- 08:18 OPS-ENG selesai: deploy-runbook + smoke-test.sh read-only (uji pra-deploy PASS rpc/FAIL gpas 404 sesuai harapan; kontrol positif realm live wugnot OK). Jalur B bridge lokal terbukti gnokey query sukses. Estimasi mainnet total 4,2-4,8 GNOT, siapkan >=6. Wajib bukti Deployer() sebelum SeedDemo.
+- 08:21 QC R1 GO: 0 Critical/High. Test CORE-TEST 16/16 PASS, probe QC 13/13 PASS. 5 Medium+4 Low loop revisi. Keputusan PM QC-M1: ikat SEMUA field ke genesis sebelum deploy (INTERFACE direvisi PM). M2 IsValid+tolak alamat realm/nol, M3 harvestDate tidak masa depan, M4 SeedDemo segera pasca-deploy, M5 smoke Deployer() wajib.
+- 08:21 CORE-TEST: 16/16 PASS, fmt/lint bersih, TEST-EVIDENCE.md lengkap. Checkpoint test hijau terpenuhi jauh sebelum 15.00; spare ditarik maju untuk QC/Judgement ekstra. Genesis binding M1 sedang diperbaiki CORE-FIX (test akan disesuaikan).
+- 08:23 CORE-FIX: QC-M1/M2/M3/L1 ditutup, test 19/19 PASS fmt/lint bersih. Catatan: DESIGN.md/TEST-EVIDENCE.md basi soal genesis lama; README cek klaim hash-bound. QC R2 wajib setChainTime + ekspektasi probe berbalik.
+- 08:25 DOCS-FIX: DESIGN/TEST-EVIDENCE/README konsisten genesis baru, test diverifikasi ulang 19/19. LICENSE MIT dibuat PM. Sisa TODO-LIVE: hosting frontend, link video, DoraHacks.
+- 08:26 QC R2 GO: 0 Critical/High, M1/M2/M3/L1/L4 tertutup berbukti probe 19/19 + test 19/19. Terbuka prosedural M4 SeedDemo segera, M5 smoke Deployer(). Low L2/L3/L5/L6; L6 INTERFACE diperbaiki PM.
+- 08:27 QA-1 NO-GO pra-deploy (diharapkan): test 19/19 reproduksi QA PASS, QR payload terbukti, thumbnail PASS. Gagal: repo kosong, on-chain belum (faucet hCaptcha), placeholder link. Vonis PM video: target resmi <=2 menit (Judge), 105,2 dtk = PASS durasi. Loop revisi PM: push repo + scan secret, perbaiki assets/README basi.

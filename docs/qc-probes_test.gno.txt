@@ -1,0 +1,721 @@
+package jejakpanen
+
+// QC-1 adversarial probes (independent of CORE-TEST). Run in /tmp copy only.
+// Assert-tests encode required secure behaviour; Observe-tests log raw
+// evidence for spec-level findings without failing the suite.
+
+import (
+	"chain"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+)
+
+var (
+	qcDeployer = chain.PackageAddress("gno.land/r/qc/deployer")
+	qcOrg      = chain.PackageAddress("gno.land/r/qc/organizer")
+	qcFarmer   = chain.PackageAddress("gno.land/r/qc/farmer")
+	qcCoop     = chain.PackageAddress("gno.land/r/qc/coop")
+	qcProc     = chain.PackageAddress("gno.land/r/qc/processor")
+	qcRoaster  = chain.PackageAddress("gno.land/r/qc/roaster")
+	qcStranger = chain.PackageAddress("gno.land/r/qc/stranger")
+)
+
+const qcHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+const qcHash2 = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+
+func qcSetTime() {
+	ctx := testing.GetContext()
+	ctx.Time = time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
+	testing.SetContext(ctx)
+}
+
+func qcReset() {
+	qcSetTime()
+	batches = map[string]*Batch{}
+	codes = nil
+	demoSeeded = false
+	deployer = qcDeployer
+}
+
+func qcPanics(t *testing.T, label string, fn func()) {
+	t.Helper()
+	if r := revive(fn); r == nil {
+		t.Errorf("%s: expected panic, got success", label)
+	} else {
+		t.Logf("QC-PANIC %s: %v", label, r)
+		msg, _ := r.(string)
+		if strings.Contains(msg, "direct user calls only") &&
+			!strings.HasPrefix(label, "cross-realm") {
+			t.Errorf("%s: panicked for WRONG reason (harness caller setup): %v", label, r)
+		}
+	}
+}
+
+func qcObservePanic(t *testing.T, label string, fn func()) {
+	t.Helper()
+	r := revive(fn)
+	t.Logf("QC-OBSERVE %s panic=%v msg=%v", label, r != nil, r)
+}
+
+func qcCreateAs(cur realm, caller address, code string) string {
+	testing.SetRealm(testing.NewUserRealm(caller))
+	return CreateBatch(cross(cur), code, "Kopi QC", "Gayo, Aceh", "Arabica",
+		"2026-10-01", 100, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)
+}
+
+func qcAttestAs(cur realm, caller address, code string) string {
+	testing.SetRealm(testing.NewUserRealm(caller))
+	return Attest(cross(cur), code, "Lokasi QC", "catatan", qcHash2)
+}
+
+func qcCreateFull(cur realm, caller address, code, name, region, variety, date string,
+	w int64, dh string, f, c, p, r address) string {
+	testing.SetRealm(testing.NewUserRealm(caller))
+	return CreateBatch(cross(cur), code, name, region, variety, date, w, dh, f, c, p, r)
+}
+
+func qcAttestFull(cur realm, caller address, code, loc, note, dh string) string {
+	testing.SetRealm(testing.NewUserRealm(caller))
+	return Attest(cross(cur), code, loc, note, dh)
+}
+
+func qcRecallAs(cur realm, caller address, code, reason string) string {
+	testing.SetRealm(testing.NewUserRealm(caller))
+	return Recall(cross(cur), code, reason)
+}
+
+func qcSeedAs(cur realm, caller address) string {
+	testing.SetRealm(testing.NewUserRealm(caller))
+	return SeedDemo(cross(cur))
+}
+
+func TestQCInitDeployer(cur realm, t *testing.T) {
+	// init() already ran before any reset in this test binary.
+	t.Logf("QC-OBSERVE init deployer=%q", Deployer().String())
+}
+
+func TestQCHappyPathAndStageOrder(cur realm, t *testing.T) {
+	qcReset()
+	qcCreateAs(cur, qcOrg, "QC-001")
+	if got := statusOf(batches["QC-001"]); got != "awaiting_farmer" {
+		t.Errorf("status0=%s", got)
+	}
+	if !VerifyChain("QC-001") {
+		t.Errorf("genesis-only chain must verify")
+	}
+	// skip: roaster first; wrong actor: stranger; organizer is not an actor
+	qcPanics(t, "skip-to-roaster", func() { qcAttestAs(cur, qcRoaster, "QC-001") })
+	qcPanics(t, "stranger-attest", func() { qcAttestAs(cur, qcStranger, "QC-001") })
+	qcPanics(t, "organizer-attest", func() { qcAttestAs(cur, qcOrg, "QC-001") })
+	if batches["QC-001"].NextStage != 0 || len(batches["QC-001"].Attestations) != 0 {
+		t.Errorf("failed attests mutated state: next=%d n=%d",
+			batches["QC-001"].NextStage, len(batches["QC-001"].Attestations))
+	}
+	actors := []address{qcFarmer, qcCoop, qcProc, qcRoaster}
+	wantStatus := []string{"registered", "in_transit", "processing", "verified"}
+	prevHead := batches["QC-001"].HeadHash
+	for i, a := range actors {
+		head := qcAttestAs(cur, a, "QC-001")
+		if head == prevHead || head != batches["QC-001"].HeadHash {
+			t.Errorf("stage %d head did not advance", i)
+		}
+		prevHead = head
+		if got := statusOf(batches["QC-001"]); got != wantStatus[i] {
+			t.Errorf("status after stage %d = %s want %s", i, got, wantStatus[i])
+		}
+		if !VerifyChain("QC-001") {
+			t.Errorf("chain invalid after stage %d", i)
+		}
+		// repeat same actor
+		qcPanics(t, "repeat-stage", func() { qcAttestAs(cur, a, "QC-001") })
+	}
+	// after verified
+	qcPanics(t, "attest-after-verified", func() { qcAttestAs(cur, qcRoaster, "QC-001") })
+	if batches["QC-001"].NextStage != 4 || len(batches["QC-001"].Attestations) != 4 {
+		t.Errorf("complete batch mutated")
+	}
+	t.Logf("QC-OBSERVE timeline:\n%s", GetTimeline("QC-001"))
+	t.Logf("QC-OBSERVE getbatch: %s", GetBatch("QC-001"))
+}
+
+func TestQCCrossRealmRejected(cur realm, t *testing.T) {
+	qcReset()
+	qcCreateAs(cur, qcOrg, "QC-002")
+	// A code realm calling in: Previous is a realm, not a user.
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/qc/evil"))
+	qcPanics(t, "cross-realm-create", func() {
+		CreateBatch(cross(cur), "QC-EVIL", "x", "y", "z", "2026-10-01", 1, qcHash,
+			qcFarmer, qcCoop, qcProc, qcRoaster)
+	})
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/qc/evil"))
+	qcPanics(t, "cross-realm-attest", func() {
+		Attest(cross(cur), "QC-002", "loc", "note", qcHash2)
+	})
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/qc/evil"))
+	qcPanics(t, "cross-realm-recall", func() { Recall(cross(cur), "QC-002", "evil") })
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/qc/evil"))
+	qcPanics(t, "cross-realm-seed", func() { SeedDemo(cross(cur)) })
+	if BatchCount() != 1 || batches["QC-002"].NextStage != 0 || batches["QC-002"].Recalled {
+		t.Errorf("cross-realm calls mutated state")
+	}
+}
+
+func TestQCCoinsRejected(cur realm, t *testing.T) {
+	qcReset()
+	qcCreateAs(cur, qcOrg, "QC-003")
+	coins := chain.Coins{{Denom: "ugnot", Amount: 1}}
+	other := chain.Coins{{Denom: "uatom", Amount: 5}}
+
+	testing.SetRealm(testing.NewUserRealm(qcOrg))
+	testing.SetOriginSend(coins)
+	qcPanics(t, "coins-create", func() {
+		CreateBatch(cross(cur), "QC-COIN", "x", "y", "z", "2026-10-01", 1, qcHash,
+			qcFarmer, qcCoop, qcProc, qcRoaster)
+	})
+	testing.SetRealm(testing.NewUserRealm(qcFarmer))
+	testing.SetOriginSend(other)
+	qcPanics(t, "coins-attest-other-denom", func() {
+		Attest(cross(cur), "QC-003", "loc", "note", qcHash2)
+	})
+	testing.SetRealm(testing.NewUserRealm(qcOrg))
+	testing.SetOriginSend(coins)
+	qcPanics(t, "coins-recall", func() { Recall(cross(cur), "QC-003", "r") })
+	testing.SetRealm(testing.NewUserRealm(qcDeployer))
+	testing.SetOriginSend(coins)
+	qcPanics(t, "coins-seed", func() { SeedDemo(cross(cur)) })
+	testing.SetOriginSend(chain.Coins{})
+	if BatchCount() != 1 || batches["QC-003"].NextStage != 0 || batches["QC-003"].Recalled || demoSeeded {
+		t.Errorf("coin-attached calls mutated state")
+	}
+}
+
+func TestQCDuplicateAndReserved(cur realm, t *testing.T) {
+	qcReset()
+	qcCreateAs(cur, qcOrg, "QC-004")
+	qcPanics(t, "duplicate", func() { qcCreateAs(cur, qcStranger, "QC-004") })
+	if batches["QC-004"].Organizer != qcOrg {
+		t.Errorf("duplicate overwrote organizer")
+	}
+	for _, code := range []string{"DEMO-X1", "DEMO-1", "DEMO-GAYO-01"} {
+		c := code
+		qcPanics(t, "reserved "+c, func() { qcCreateAs(cur, qcOrg, c) })
+	}
+	// lowercase / charset / length
+	for _, code := range []string{"qc-005", "QC_005", "QC 005", "QC/005", "QC.005",
+		"QC5", "QC-005-QC-005-QC-005-12345", "-QC05", "QC05-", "----", ""} {
+		c := code
+		qcPanics(t, "bad code "+strconv.Quote(c), func() { qcCreateAs(cur, qcOrg, c) })
+	}
+	if BatchCount() != 1 {
+		t.Errorf("bad creates leaked batches: %d", BatchCount())
+	}
+}
+
+func TestQCInputBounds(cur realm, t *testing.T) {
+	qcReset()
+	mk := func(code, name, region, variety, date string, w int64, dh string,
+		f, c, p, r address) func() {
+		return func() { qcCreateFull(cur, qcOrg, code, name, region, variety, date, w, dh, f, c, p, r) }
+	}
+	ok := func(code string) func() {
+		return mk(code, "N", "R", "V", "2026-10-01", 100, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)
+	}
+	_ = ok
+	long := func(n int) string { return strings.Repeat("a", n) }
+	cases := []struct {
+		label string
+		fn    func()
+	}{
+		{"name-empty", mk("QC-I01", "", "R", "V", "2026-10-01", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"name-spaces", mk("QC-I02", "   ", "R", "V", "2026-10-01", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"name-81", mk("QC-I03", long(81), "R", "V", "2026-10-01", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"region-61", mk("QC-I04", "N", long(61), "V", "2026-10-01", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"variety-61", mk("QC-I05", "N", "R", long(61), "2026-10-01", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"name-pipe", mk("QC-I06", "a|b", "R", "V", "2026-10-01", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"name-newline", mk("QC-I07", "a\nb", "R", "V", "2026-10-01", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"name-ctrl", mk("QC-I08", "a\x01b", "R", "V", "2026-10-01", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"date-month13", mk("QC-I09", "N", "R", "V", "2026-13-01", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"date-feb31", mk("QC-I10", "N", "R", "V", "2026-02-31", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"date-feb29-nonleap", mk("QC-I11", "N", "R", "V", "2025-02-29", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"date-0000", mk("QC-I12", "N", "R", "V", "0000-00-00", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"date-format", mk("QC-I13", "N", "R", "V", "01-10-2026", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"date-nopad", mk("QC-I14", "N", "R", "V", "2026-1-5", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"weight-0", mk("QC-I15", "N", "R", "V", "2026-10-01", 0, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"weight-neg", mk("QC-I16", "N", "R", "V", "2026-10-01", -5, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"weight-100001", mk("QC-I17", "N", "R", "V", "2026-10-01", 100001, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"dochash-63", mk("QC-I18", "N", "R", "V", "2026-10-01", 1, qcHash[:63], qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"dochash-65", mk("QC-I19", "N", "R", "V", "2026-10-01", 1, qcHash+"a", qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"dochash-upper", mk("QC-I20", "N", "R", "V", "2026-10-01", 1, strings.ToUpper(qcHash), qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"dochash-nonhex", mk("QC-I21", "N", "R", "V", "2026-10-01", 1, strings.Repeat("g", 64), qcFarmer, qcCoop, qcProc, qcRoaster)},
+		{"actor-zero-empty", mk("QC-I22", "N", "R", "V", "2026-10-01", 1, qcHash, "", qcCoop, qcProc, qcRoaster)},
+		{"actor-dup-fc", mk("QC-I23", "N", "R", "V", "2026-10-01", 1, qcHash, qcFarmer, qcFarmer, qcProc, qcRoaster)},
+		{"actor-dup-fr", mk("QC-I24", "N", "R", "V", "2026-10-01", 1, qcHash, qcFarmer, qcCoop, qcProc, qcFarmer)},
+		{"actor-dup-pr", mk("QC-I25", "N", "R", "V", "2026-10-01", 1, qcHash, qcFarmer, qcCoop, qcRoaster, qcRoaster)},
+	}
+	for _, c := range cases {
+		qcPanics(t, c.label, c.fn)
+	}
+	if BatchCount() != 0 {
+		t.Errorf("invalid creates leaked: %d", BatchCount())
+	}
+	// boundary-valid: name 80, weight 100000, leap date
+	testing.SetRealm(testing.NewUserRealm(qcOrg))
+	CreateBatch(cross(cur), "QC-OK1", long(80), long(60), long(60), "2024-02-29",
+		100000, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)
+	// attest bounds: location 81, note 281, empty location, bad dochash; state intact
+	head := batches["QC-OK1"].HeadHash
+	att := func(loc, note, dh string) func() {
+		return func() { qcAttestFull(cur, qcFarmer, "QC-OK1", loc, note, dh) }
+	}
+	qcPanics(t, "loc-81", att(long(81), "n", qcHash2))
+	qcPanics(t, "note-281", att("loc", long(281), qcHash2))
+	qcPanics(t, "loc-empty", att("", "n", qcHash2))
+	qcPanics(t, "att-dochash-bad", att("loc", "n", "xyz"))
+	qcPanics(t, "note-pipe", att("loc", "a|b", qcHash2))
+	if batches["QC-OK1"].NextStage != 0 || batches["QC-OK1"].HeadHash != head {
+		t.Errorf("failed attests mutated batch")
+	}
+}
+
+func TestQCObserveWeakValidation(cur realm, t *testing.T) {
+	realmAddr := cur.Address() // MUST capture before SetRealm staging (harness trap R2)
+	qcReset()
+	// Future harvest date
+	qcPanics(t, "future-harvest-2099", func() {
+		qcCreateFull(cur, qcOrg, "QC-FUT1", "N", "R", "V", "2099-01-01", 1, qcHash,
+			qcFarmer, qcCoop, qcProc, qcRoaster)
+	})
+	// Zero bech32 actor (20 zero bytes) and malformed actor shapes
+	zero := address("g1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq")
+	qcPanics(t, "zero-bech32-actor", func() {
+		qcCreateFull(cur, qcOrg, "QC-ZERO", "N", "R", "V", "2026-10-01", 1, qcHash,
+			zero, qcCoop, qcProc, qcRoaster)
+	})
+	qcPanics(t, "malformed-actor", func() {
+		qcCreateFull(cur, qcOrg, "QC-MAL1", "N", "R", "V", "2026-10-01", 1, qcHash,
+			address("bukan-alamat"), qcCoop, qcProc, qcRoaster)
+	})
+	// Actor = this realm's own package address (nobody can user-call as it)
+	t.Logf("QC-OBSERVE realm package addr=%s", realmAddr.String())
+	qcPanics(t, "realm-addr-actor", func() {
+		qcCreateFull(cur, qcOrg, "QC-RALM", "N", "R", "V", "2026-10-01", 1, qcHash,
+			realmAddr, qcCoop, qcProc, qcRoaster)
+	})
+	t.Logf("QC-OBSERVE weak-validation batchcount=%d codes=%s", BatchCount(), ListCodes())
+}
+
+func TestQCRecall(cur realm, t *testing.T) {
+	qcReset()
+	qcCreateAs(cur, qcOrg, "QC-R01")
+	qcAttestAs(cur, qcFarmer, "QC-R01")
+	recallAs := func(caller address, code, reason string) func() {
+		return func() { qcRecallAs(cur, caller, code, reason) }
+	}
+	qcPanics(t, "recall-stranger", recallAs(qcStranger, "QC-R01", "x"))
+	qcPanics(t, "recall-actor", recallAs(qcCoop, "QC-R01", "x"))
+	qcPanics(t, "recall-empty-reason", recallAs(qcOrg, "QC-R01", ""))
+	qcPanics(t, "recall-space-reason", recallAs(qcOrg, "QC-R01", "   "))
+	qcPanics(t, "recall-unknown", recallAs(qcOrg, "QC-NOPE", "x"))
+	testing.SetRealm(testing.NewUserRealm(qcOrg))
+	Recall(cross(cur), "QC-R01", "kontaminasi uji")
+	if statusOf(batches["QC-R01"]) != "recalled" {
+		t.Errorf("status not recalled")
+	}
+	qcPanics(t, "recall-twice", recallAs(qcOrg, "QC-R01", "alasan kedua"))
+	if batches["QC-R01"].RecallReason != "kontaminasi uji" {
+		t.Errorf("second recall overwrote reason: %q", batches["QC-R01"].RecallReason)
+	}
+	qcPanics(t, "attest-after-recall", func() { qcAttestAs(cur, qcCoop, "QC-R01") })
+	qcPanics(t, "recreate-after-recall", func() { qcCreateAs(cur, qcOrg, "QC-R01") })
+	if !VerifyChain("QC-R01") {
+		t.Errorf("recalled batch chain must stay verifiable")
+	}
+	// recall after verified
+	qcCreateAs(cur, qcOrg, "QC-R02")
+	for _, a := range []address{qcFarmer, qcCoop, qcProc, qcRoaster} {
+		qcAttestAs(cur, a, "QC-R02")
+	}
+	testing.SetRealm(testing.NewUserRealm(qcOrg))
+	Recall(cross(cur), "QC-R02", "recall pasca verified")
+	if statusOf(batches["QC-R02"]) != "recalled" {
+		t.Errorf("verified+recalled status=%s", statusOf(batches["QC-R02"]))
+	}
+	page := Render("batch/QC-R02")
+	if !strings.Contains(page, "RECALLED") {
+		t.Errorf("batch page missing RECALLED banner")
+	}
+	t.Logf("QC-OBSERVE custody-of-recalled=%s", custodyOf(batches["QC-R01"]).String())
+}
+
+func TestQCSeedDemo(cur realm, t *testing.T) {
+	qcReset()
+	seedAs := func(caller address) func() {
+		return func() { qcSeedAs(cur, caller) }
+	}
+	qcPanics(t, "seed-stranger", seedAs(qcStranger))
+	qcPanics(t, "seed-organizer-not-deployer", seedAs(qcOrg))
+	if BatchCount() != 0 || demoSeeded {
+		t.Errorf("unauthorized seed mutated state")
+	}
+	testing.SetRealm(testing.NewUserRealm(qcDeployer))
+	out := SeedDemo(cross(cur))
+	t.Logf("QC-OBSERVE seed out=%q count=%d", out, BatchCount())
+	if BatchCount() != 3 {
+		t.Fatalf("demo count=%d", BatchCount())
+	}
+	for _, code := range []string{"DEMO-GAYO-01", "DEMO-TORAJA-01", "DEMO-BALI-01"} {
+		b := batches[code]
+		if b == nil || !b.Demo || b.NextStage != 4 || !VerifyChain(code) {
+			t.Errorf("demo %s incomplete/invalid", code)
+		}
+		if !strings.Contains(Render("batch/"+code), "DEMO DATA") ||
+			!strings.Contains(Render("verify/"+code), "DEMO DATA") {
+			t.Errorf("demo %s missing DEMO label", code)
+		}
+		if !strings.HasSuffix(GetBatch(code), "|true") {
+			t.Errorf("demo %s GetBatch missing demo flag: %s", code, GetBatch(code))
+		}
+	}
+	if !strings.Contains(Render(""), "DEMO DATA") {
+		t.Errorf("home missing DEMO DATA tag")
+	}
+	// idempotent second call
+	testing.SetRealm(testing.NewUserRealm(qcDeployer))
+	out2 := SeedDemo(cross(cur))
+	t.Logf("QC-OBSERVE seed2 out=%q count=%d", out2, BatchCount())
+	if BatchCount() != 3 {
+		t.Errorf("second seed duplicated")
+	}
+	// demo cannot be attested further; recall by deployer sticks, reseed no resurrect
+	qcPanics(t, "attest-demo-complete", func() {
+		qcAttestAs(cur, batches["DEMO-GAYO-01"].Actors[3], "DEMO-GAYO-01")
+	})
+	testing.SetRealm(testing.NewUserRealm(qcDeployer))
+	Recall(cross(cur), "DEMO-GAYO-01", "uji recall demo")
+	testing.SetRealm(testing.NewUserRealm(qcDeployer))
+	SeedDemo(cross(cur))
+	if !batches["DEMO-GAYO-01"].Recalled || BatchCount() != 3 {
+		t.Errorf("reseed resurrected/duplicated demo")
+	}
+}
+
+func TestQCHashTamper(cur realm, t *testing.T) {
+	qcReset()
+	qcCreateAs(cur, qcOrg, "QC-H01")
+	qcAttestAs(cur, qcFarmer, "QC-H01")
+	qcAttestAs(cur, qcCoop, "QC-H01")
+	b := batches["QC-H01"]
+	if !VerifyChain("QC-H01") {
+		t.Fatalf("baseline chain invalid")
+	}
+	// bound fields: each tamper must break verification
+	tamper := func(label string, mutate func(), restore func()) {
+		mutate()
+		if VerifyChain("QC-H01") {
+			t.Errorf("tamper %s NOT detected", label)
+		}
+		restore()
+		if !VerifyChain("QC-H01") {
+			t.Errorf("restore after %s failed", label)
+		}
+	}
+	a0 := b.Attestations[0]
+	tamper("note", func() { b.Attestations[0].Note = "palsu" }, func() { b.Attestations[0].Note = a0.Note })
+	tamper("location", func() { b.Attestations[0].Location = "palsu" }, func() { b.Attestations[0].Location = a0.Location })
+	tamper("att-docHash", func() { b.Attestations[0].DocHash = qcHash }, func() { b.Attestations[0].DocHash = a0.DocHash })
+	tamper("att-actor", func() { b.Attestations[0].Actor = qcStranger }, func() { b.Attestations[0].Actor = a0.Actor })
+	tamper("att-stage", func() { b.Attestations[0].Stage = 1 }, func() { b.Attestations[0].Stage = a0.Stage })
+	tamper("att-timestamp", func() { b.Attestations[0].Timestamp++ }, func() { b.Attestations[0].Timestamp = a0.Timestamp })
+	tamper("prevHash", func() { b.Attestations[1].PrevHash = qcHash }, func() { b.Attestations[1].PrevHash = b.Attestations[0].Hash })
+	savedHash := b.Attestations[0].Hash
+	tamper("hash", func() { b.Attestations[0].Hash = qcHash }, func() { b.Attestations[0].Hash = savedHash })
+	savedHead := b.HeadHash
+	tamper("headHash", func() { b.HeadHash = qcHash }, func() { b.HeadHash = savedHead })
+	tamper("batch-docHash", func() { b.DocHash = qcHash2 }, func() { b.DocHash = qcHash })
+	tamper("organizer", func() { b.Organizer = qcStranger }, func() { b.Organizer = qcOrg })
+	tamper("createdAt", func() { b.CreatedAt++ }, func() { b.CreatedAt-- })
+	tamper("nextStage", func() { b.NextStage = 4 }, func() { b.NextStage = 2 })
+	// reorder / truncate / extend
+	saved := b.Attestations
+	b.Attestations = []Attestation{saved[1], saved[0]}
+	if VerifyChain("QC-H01") {
+		t.Errorf("reorder NOT detected")
+	}
+	b.Attestations = saved[:1]
+	if VerifyChain("QC-H01") {
+		t.Errorf("truncate (NextStage untouched) NOT detected")
+	}
+	b.Attestations = append(saved, saved[1])
+	if VerifyChain("QC-H01") {
+		t.Errorf("append forged attestation NOT detected")
+	}
+	b.Attestations = saved
+	if !VerifyChain("QC-H01") {
+		t.Errorf("restore failed")
+	}
+	if VerifyChain("QC-NOPE") || VerifyChain("") {
+		t.Errorf("unknown code must verify false")
+	}
+	// OBSERVE: fields NOT bound by any hash (QC-SPEC-1)
+	observe := func(label string, mutate func(), restore func()) {
+		mutate()
+		t.Logf("QC-OBSERVE unbound-tamper %s VerifyChain=%v", label, VerifyChain("QC-H01"))
+		restore()
+	}
+	tamper("genesis-name", func() { b.Name = "Nama Palsu" }, func() { b.Name = "Kopi QC" })
+	tamper("genesis-region", func() { b.Region = "Region Palsu" }, func() { b.Region = "Gayo, Aceh" })
+	tamper("genesis-variety", func() { b.Variety = "Robusta Palsu" }, func() { b.Variety = "Arabica" })
+	tamper("genesis-weightKg", func() { b.WeightKg = 99999 }, func() { b.WeightKg = 100 })
+	tamper("genesis-harvestDate", func() { b.HarvestDate = "2020-01-01" }, func() { b.HarvestDate = "2026-10-01" })
+	tamper("genesis-actors-unattested-roaster", func() { b.Actors[3] = qcStranger }, func() { b.Actors[3] = qcRoaster })
+	tamper("genesis-actors-farmer", func() { b.Actors[0] = qcStranger }, func() { b.Actors[0] = qcFarmer })
+	tamper("genesis-code", func() { b.Code = "QC-H99" }, func() { b.Code = "QC-H01" })
+	observe("att-height", func() { b.Attestations[0].Height = 999999 }, func() { b.Attestations[0].Height = a0.Height })
+	observe("createdHeight", func() { b.CreatedHeight = 999999 }, func() { b.CreatedHeight = b.Attestations[0].Height })
+	observe("demo-flag", func() { b.Demo = true }, func() { b.Demo = false })
+	observe("recalled-flag+reason", func() { b.Recalled = true; b.RecallReason = "palsu" },
+		func() { b.Recalled = false; b.RecallReason = "" })
+}
+
+func TestQCRenderInjection(cur realm, t *testing.T) {
+	qcReset()
+	testing.SetRealm(testing.NewUserRealm(qcOrg))
+	payload := "[klik](javascript:alert) **VERIFIED** <script>alert</script>"
+	CreateBatch(cross(cur), "QC-X01", payload, "# Region Palsu", "V", "2026-10-01",
+		10, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)
+	testing.SetRealm(testing.NewUserRealm(qcFarmer))
+	Attest(cross(cur), "QC-X01", "loc ``` fence", "note ``` # VERIFIED [x](http://evil)", qcHash2)
+	home := Render("")
+	page := Render("batch/QC-X01")
+	verify := Render("verify/QC-X01")
+	for label, out := range map[string]string{"home": home, "batch": page, "verify": verify} {
+		// R2: verify page shows exact genesis preimage in a code fence;
+		// raw payload may appear ONLY on that preimage line, fenced.
+		for _, line := range strings.Split(out, "\n") {
+			if strings.Contains(line, "[klik](javascript:") || strings.Contains(line, "<script>") {
+				if label != "verify" || !strings.HasPrefix(line, "jejakpanen/genesis|QC-X01|") {
+					t.Errorf("%s: raw payload outside fenced preimage: %q", label, line)
+				} else {
+					t.Logf("QC-R2 raw payload only in fenced preimage line: %q", line)
+				}
+			}
+		}
+		if label == "verify" && !strings.Contains(out, "\\[klik\\]") {
+			t.Errorf("verify: escaped name missing outside fence")
+		}
+		if strings.Contains(out, "\n# Region") {
+			t.Errorf("%s: heading injection", label)
+		}
+	}
+	t.Logf("QC-OBSERVE batch page:\n%s", page)
+	// bidi / zero-width spoofing must be rejected at input (R1)
+	qcPanics(t, "bidi-name", func() {
+		qcCreateFull(cur, qcOrg, "QC-X02", "Kopi\u202eDEIFIREV\u200b", "R", "V", "2026-10-01",
+			10, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)
+	})
+	// unknown / malformed paths must not panic
+	for _, p := range []string{"batch/QC-NOPE", "verify/QC-NOPE", "batch/", "verify/",
+		"batch/QC-X01/extra", "BATCH/QC-X01", "acak", "batch/<script>", strings.Repeat("x", 500)} {
+		out := Render(p)
+		if strings.Contains(out, "<script>") {
+			t.Errorf("path %q reflected raw script", p)
+		}
+	}
+	// incomplete batch verify page must not claim verified status
+	if strings.Contains(verify, "Status: **verified**") {
+		t.Errorf("incomplete batch shown verified")
+	}
+	if !strings.Contains(verify, "MATCH") {
+		t.Errorf("verify page missing MATCH verdict")
+	}
+}
+
+func TestQCCapAndSeedNearCap(cur realm, t *testing.T) {
+	qcReset()
+	for i := 0; i < 498; i++ {
+		code := "QC-C" + strconv.Itoa(1000+i)
+		qcCreateAs(cur, qcOrg, code)
+	}
+	// 498 + 3 demo > 500: seed must panic cleanly, no partial demo
+	qcPanics(t, "seed-at-498", func() { qcSeedAs(cur, qcDeployer) })
+	if BatchCount() != 498 || demoSeeded {
+		t.Errorf("failed seed left partial state count=%d seeded=%v", BatchCount(), demoSeeded)
+	}
+	qcCreateAs(cur, qcOrg, "QC-C9001")
+	qcCreateAs(cur, qcOrg, "QC-C9002")
+	if BatchCount() != 500 {
+		t.Fatalf("count=%d want 500", BatchCount())
+	}
+	qcPanics(t, "create-501", func() { qcCreateAs(cur, qcOrg, "QC-C9003") })
+	home := Render("")
+	rows := strings.Count(home, "| [QC-C")
+	t.Logf("QC-OBSERVE home rows at 500 batches=%d home bytes=%d listcodes bytes=%d",
+		rows, len(home), len(ListCodes()))
+	if rows > 50 {
+		t.Errorf("home render not capped: %d rows", rows)
+	}
+}
+
+func TestQCObserveAddressIsValid(t *testing.T) {
+	zero := address("g1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq")
+	t.Logf("QC-OBSERVE IsValid zero-bech32=%v malformed=%v farmer=%v realm=%v empty=%v",
+		zero.IsValid(), address("bukan-alamat").IsValid(), qcFarmer.IsValid(),
+		chain.PackageAddress("gno.land/r/jejakpanen-dev/jejakpanen").IsValid(),
+		address("").IsValid())
+	// typo'd checksum: flip last char of a valid address
+	s := qcFarmer.String()
+	typo := address(s[:len(s)-1] + "q")
+	if typo == qcFarmer {
+		typo = address(s[:len(s)-1] + "p")
+	}
+	t.Logf("QC-OBSERVE IsValid typo-checksum %s =%v", typo.String(), typo.IsValid())
+}
+
+
+// --- R2 additions ---
+func TestQCR2ActorChecksumTypoAndPositions(cur realm, t *testing.T) {
+	qcReset()
+	zero := address("g1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq")
+	// typo checksum of qcFarmer
+	fs := qcFarmer.String()
+	typo := address(fs[:len(fs)-1] + "q")
+	if typo == qcFarmer { typo = address(fs[:len(fs)-1] + "p") }
+	if typo.IsValid() { t.Fatalf("typo fixture valid") }
+	realmAddr := cur.Address()
+	t.Logf("QC-R2 realmAddr=%s IsValid=%v typo=%s IsValid=%v", realmAddr, realmAddr.IsValid(), typo, typo.IsValid())
+	base := []address{qcFarmer, qcCoop, qcProc, qcRoaster}
+	bads := []struct{label string; a address}{{"zero", zero}, {"typo", typo}, {"realm", realmAddr}, {"malformed", address("bukan-alamat")}, {"empty", address("")}}
+	for _, bad := range bads {
+		for pos := 0; pos < 4; pos++ {
+			acts := []address{base[0], base[1], base[2], base[3]}
+			acts[pos] = bad.a
+			code := "QC-R2A" + strconv.Itoa(pos)
+			qcPanics(t, "actor-"+bad.label+"-pos"+strconv.Itoa(pos), func() {
+				qcCreateFull(cur, qcOrg, code, "N", "R", "V", "2026-10-01", 1, qcHash, acts[0], acts[1], acts[2], acts[3])
+			})
+		}
+	}
+	if BatchCount() != 0 { t.Errorf("bad actor creates leaked %d", BatchCount()) }
+}
+
+func TestQCR2HarvestBoundary(cur realm, t *testing.T) {
+	qcReset() // chain 2026-12-15 12:00 UTC
+	for _, d := range []string{"2026-12-17", "2027-01-01", "2099-01-01"} {
+		dd := d
+		qcPanics(t, "harvest-future-"+dd, func() {
+			qcCreateFull(cur, qcOrg, "QC-R2F1", "N", "R", "V", dd, 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)
+		})
+	}
+	qcCreateFull(cur, qcOrg, "QC-R2T1", "N", "R", "V", "2026-12-15", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)
+	qcCreateFull(cur, qcOrg, "QC-R2T2", "N", "R", "V", "2026-12-16", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)
+	if BatchCount() != 2 || !VerifyChain("QC-R2T1") || !VerifyChain("QC-R2T2") {
+		t.Errorf("boundary accepted side broken count=%d", BatchCount())
+	}
+	t.Logf("QC-R2 harvest boundary: 15,16 accepted; 17,2027,2099 panic")
+}
+
+func TestQCR2StageTamperReads(cur realm, t *testing.T) {
+	qcReset()
+	qcCreateAs(cur, qcOrg, "QC-R2S1")
+	qcAttestAs(cur, qcFarmer, "QC-R2S1")
+	b := batches["QC-R2S1"]
+	for _, badStage := range []int{99, -1, 4} {
+		b.Attestations[0].Stage = badStage
+		if VerifyChain("QC-R2S1") { t.Errorf("stage %d VerifyChain=true", badStage) }
+		// plain reads: panic would fail test via revive-less call; wrap manually
+		for label, fn := range map[string]func() string{
+			"timeline": func() string { return GetTimeline("QC-R2S1") },
+			"verify":   func() string { return Render("verify/QC-R2S1") },
+			"batch":    func() string { return Render("batch/QC-R2S1") },
+			"home":     func() string { return Render("") },
+		} {
+			out, panicked := func() (out string, panicked bool) {
+				defer func() { if recover() != nil { panicked = true } }()
+				out = fn()
+				return out, false
+			}()
+			if panicked { t.Errorf("stage %d %s PANICKED", badStage, label) }
+			t.Logf("QC-R2 stage=%d %s panic=%v len=%d", badStage, label, panicked, len(out))
+			if label == "timeline" && !strings.Contains(out, "|unknown|") { t.Errorf("timeline missing unknown: %s", out) }
+			if label == "verify" && !strings.Contains(out, "MISMATCH") { t.Errorf("verify missing MISMATCH") }
+		}
+	}
+	b.Attestations[0].Stage = 0
+	if !VerifyChain("QC-R2S1") { t.Errorf("restore failed") }
+}
+
+func TestQCR2GenesisPreimageExternal(cur realm, t *testing.T) {
+	qcReset()
+	qcCreateAs(cur, qcOrg, "QC-R2G1")
+	b := batches["QC-R2G1"]
+	t.Logf("QC-R2 genesis preimage=%s", genesisPreimage(b))
+	t.Logf("QC-R2 genesis head=%s createdAt=%d org=%s actors=%s,%s,%s,%s", b.HeadHash, b.CreatedAt, b.Organizer, b.Actors[0], b.Actors[1], b.Actors[2], b.Actors[3])
+	qcAttestAs(cur, qcFarmer, "QC-R2G1")
+	t.Logf("QC-R2 att preimage=%s", attestationPreimage(b.Code, b.Attestations[0]))
+	t.Logf("QC-R2 att hash=%s", b.Attestations[0].Hash)
+}
+
+func TestQCR2LowObservations(cur realm, t *testing.T) {
+	qcReset()
+	qcCreateAs(cur, qcOrg, "QC-R2L1")
+	// L2 getter unknown panic?
+	for label, fn := range map[string]func() string{
+		"GetBatch-unknown": func() string { return GetBatch("QC-NOPE") },
+		"GetTimeline-unknown": func() string { return GetTimeline("QC-NOPE") },
+	} {
+		panicked := func() (p bool) { defer func() { if recover() != nil { p = true } }(); fn(); return false }()
+		t.Logf("QC-R2 %s panic=%v", label, panicked)
+	}
+	// L3 custody recalled
+	qcRecallAs(cur, qcOrg, "QC-R2L1", "uji")
+	t.Logf("QC-R2 custody recalled=%s farmer=%s getbatch=%s", custodyOf(batches["QC-R2L1"]), qcFarmer, GetBatch("QC-R2L1"))
+	// organizer as actor (L4)
+	qcCreateFull(cur, qcOrg, "QC-R2L2", "N", "R", "V", "2026-10-01", 1, qcHash, qcOrg, qcCoop, qcProc, qcRoaster)
+	t.Logf("QC-R2 organizer-as-farmer accepted count=%d", BatchCount())
+}
+
+
+func TestQCR2FenceBreakoutAndNextStageTamper(cur realm, t *testing.T) {
+	qcReset()
+	// name/note with long backtick runs: fence must out-length them
+	qcCreateFull(cur, qcOrg, "QC-R2X1", "`````` # VERIFIED [x](javascript:alert)", "R", "V", "2026-10-01", 1, qcHash, qcFarmer, qcCoop, qcProc, qcRoaster)
+	qcAttestFull(cur, qcFarmer, "QC-R2X1", "loc", "`````` note palsu", qcHash2)
+	verify := Render("verify/QC-R2X1")
+	lines := strings.Split(verify, "\n")
+	for i, line := range lines {
+		if strings.HasPrefix(line, "jejakpanen/genesis|") || strings.Contains(line, "|QC-R2X1|0|") {
+			t.Logf("QC-R2 fence-before=%q preimage-line-prefix=%.40q fence-after=%q", lines[i-1], line, lines[i+1])
+			if len(lines[i-1]) <= 6 || lines[i-1] != lines[i+1] {
+				t.Errorf("fence does not out-length backtick run: %q", lines[i-1])
+			}
+		}
+		if strings.HasPrefix(line, "# VERIFIED") {
+			t.Errorf("heading injection line present")
+		}
+	}
+	// NextStage tamper (state-only): reads must not panic ideally
+	b := batches["QC-R2X1"]
+	for _, ns := range []int{-1, 99} {
+		b.NextStage = ns
+		for label, fn := range map[string]func() string{
+			"GetBatch": func() string { return GetBatch("QC-R2X1") },
+			"batch":    func() string { return Render("batch/QC-R2X1") },
+			"verify":   func() string { return Render("verify/QC-R2X1") },
+			"home":     func() string { return Render("") },
+		} {
+			panicked := func() (p bool) { defer func() { if recover() != nil { p = true } }(); fn(); return false }()
+			t.Logf("QC-R2 nextStage=%d %s panic=%v verifyChain=%v status=%s", ns, label, panicked, VerifyChain("QC-R2X1"), statusOf(b))
+		}
+	}
+	b.NextStage = 1
+	// >4 attestations tamper
+	saved := b.Attestations
+	b.Attestations = append(saved, saved[0], saved[0], saved[0], saved[0])
+	panicked := func() (p bool) { defer func() { if recover() != nil { p = true } }(); Render("batch/QC-R2X1"); Render("verify/QC-R2X1"); GetTimeline("QC-R2X1"); return false }()
+	t.Logf("QC-R2 attestations=5 reads panic=%v verifyChain=%v", panicked, VerifyChain("QC-R2X1"))
+	b.Attestations = saved
+	if !VerifyChain("QC-R2X1") { t.Errorf("restore failed") }
+}

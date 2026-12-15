@@ -1,0 +1,385 @@
+# JejakPanen
+
+**From Indonesian coffee farms to your cup — every handoff, attested on-chain.**
+
+JejakPanen is a coffee provenance registry on [Gno.land](https://gno.land). A batch of
+coffee is registered once, then four actors — farmer, cooperative, processor, and
+roaster — each attest, in strict order, that the batch passed through their hands.
+Every attestation is linked to the previous one with a SHA-256 hash chain, so anyone
+can verify the full journey of a bag of coffee from a single public page or QR code,
+and tampering with any hash-bound field of the recorded history breaks the chain.
+
+> **Status: deployment pending faucet — not live yet.** Built for the Gnome Tavern
+> Hackathon. The deployer address is `g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh`, so the realm path will be
+> `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen` on the Onyx testnet, and the verification links
+> below already point at that address. The realm has **not** been deployed yet:
+> deployment is waiting on Onyx faucet funds (hCaptcha step). Those links will
+> start working only after deployment + demo seeding + smoke test are verified —
+> we do not claim a deployment we have not verified. Repository:
+> https://github.com/xkreyss-arch/jejakpanen
+
+<!-- TODO-LIVE: after OPS confirms deployment (realm live, demo seeded, smoke
+     test passed), remove the "pending faucet" wording above; demo video and
+     DoraHacks links are still TODO-LIVE below. -->
+
+---
+
+## The problem
+
+Indonesia is one of the world's great coffee origins — Gayo, Toraja, Kintamani,
+Flores, and dozens more — yet the story of a specific harvest rarely survives the
+supply chain intact:
+
+- **Provenance is claimed, not proven.** A bag can say "single-origin Gayo, 1,400 m"
+  with nothing behind the label but a printed sticker. Buyers, roasters, and
+  consumers have no way to check who actually handled the coffee.
+- **Records are fragmented and editable.** Each actor keeps their own spreadsheet,
+  chat log, or paper receipt. When a dispute arises — wrong region, substituted
+  beans, a recalled lot — there is no single, tamper-evident record to settle it.
+- **Smallholders capture the least value.** Farmers and cooperatives do the hardest
+  work but cannot prove the quality and origin story that specialty buyers pay a
+  premium for, because their evidence disappears into the chain.
+
+Trust today rests on intermediaries' word. JejakPanen replaces that with a public,
+append-only record that each actor signs with their own account.
+
+## The solution
+
+JejakPanen registers each coffee batch on-chain and walks it through four
+attestation stages. No stage can be skipped, repeated, or performed by anyone other
+than the actor assigned to it at registration.
+
+```text
+  Organizer registers batch
+  (code, origin, variety, harvest date, weight, document hash,
+   and the four actor addresses)
+            │
+            ▼
+  ┌─────────────┐   ┌──────────────┐   ┌───────────────┐   ┌─────────────┐
+  │  0 FARMER   │──▶│ 1 COOPERATIVE│──▶│ 2 PROCESSOR   │──▶│  3 ROASTER  │
+  │  registered │   │  in_transit  │   │  processing   │   │  verified   │
+  └─────────────┘   └──────────────┘   └───────────────┘   └─────────────┘
+    each step: location + note + document hash, signed by that actor's account
+    each step: hash = SHA-256(prevHash | code | stage | actor | location |
+                              note | docHash | timestamp)
+            │
+            ▼
+  Anyone opens the batch page (or scans the QR on the bag)
+  and sees the full timeline + a chain-validity check.
+```
+
+Key properties:
+
+- **Hash-chained history.** The genesis hash binds **every recorded batch
+  field**: code, name, region, variety, harvest date, weight, organizer, all
+  four designated actors, document hash, and creation time. Each attestation
+  hash binds the previous hash plus the attestation's stage, actor, location,
+  note, document hash, and timestamp. Rewriting any hash-bound field after the
+  fact changes the recomputed hash and invalidates the chain — detectable by
+  anyone via the exported `VerifyChain(code)` function or the public verify
+  page, which prints each exact preimage for off-chain recomputation. (Three
+  recorded items are deliberately not hash-bound — the recall overlay, the
+  demo label, and block heights; see Honest limits.)
+- **Actor-bound attestations.** The four actor addresses are fixed at registration,
+  must be distinct, valid bech32 addresses (checksum-checked via
+  `address.IsValid()` — empty, zero, and typo'd-checksum addresses are
+  rejected), and may not be the realm's own address, so a batch can never be
+  frozen at a stage nobody can sign. Only `Actors[NextStage]` can attest
+  next. A roaster cannot fake the farmer's step; a farmer cannot attest twice.
+  The harvest date must be a real calendar date and not in the future
+  (chain today UTC + 1 day timezone tolerance for Indonesia).
+- **Documents stay off-chain, fingerprints go on-chain.** Photos, receipts, and
+  cupping sheets live wherever the actors already keep them; their SHA-256 hash
+  (64 lowercase hex characters) is recorded, so a presented document can be checked
+  against what was attested at the time.
+- **Recall without rewriting history.** If a batch must be recalled, the organizer
+  can flag it with a public reason. The recall is a permanent, visible overlay —
+  the original timeline stays readable. Nothing is ever deleted or edited.
+- **No money moves.** JejakPanen is a provenance registry, not a marketplace or
+  escrow. Every mutator rejects attached coins, so funds can never get stuck in
+  the realm.
+
+## Features
+
+- **Batch registration** with a unique human-readable code (`A-Z`, `0-9`, `-`;
+  4–24 characters) — the code printed on the bag is the code you verify.
+- **Four-stage attestation** (farmer → cooperative → processor → roaster) with
+  location, note, and document hash at each step, enforced in strict order.
+- **Public batch pages** via the realm's `Render` function: a home page listing
+  batches, a full timeline per batch (`batch/<CODE>`), and a verification summary
+  (`verify/<CODE>`) showing chain status.
+- **Machine-readable reads** — `GetBatch`, `GetTimeline`, `VerifyChain`,
+  `BatchCount`, `ListCodes` — so cafés, marketplaces, or auditors can integrate
+  without scraping HTML.
+- **QR-ready verification.** The static frontend builds a shareable verification
+  link for any batch code; the same link is what a QR code on a coffee bag points
+  to (see [Verifying a batch](#verifying-a-batch)).
+- **Clearly labeled demo data.** Three demo batches (codes prefixed `DEMO-`, a
+  reserved prefix real batches can never use) ship with full timelines and a
+  visible **DEMO DATA** label, so judges and first-time users can explore the
+  whole flow without a wallet. Demo data can never masquerade as a real batch.
+  The exact demo batches (fictional people/cooperatives; real regions,
+  varieties, and processes — see `docs/seed-story.md`):
+
+  | Code | Name | Region | Variety | Harvest | Weight |
+  |---|---|---|---|---|---|
+  | `DEMO-GAYO-01` | Gayo Highlands Wet-Hulled Lot (Demo) | Takengon, Central Aceh, Sumatra | Arabica Gayo 1 | 2026-10-18 | 420 kg |
+  | `DEMO-TORAJA-01` | Toraja Sapan Washed Lot (Demo) | Sapan, Tana Toraja, South Sulawesi | Arabica S795 | 2026-09-27 | 310 kg |
+  | `DEMO-BALI-01` | Kintamani Citrus Washed Lot (Demo) | Kintamani, Bangli, Bali | Arabica Kintamani | 2026-08-16 | 260 kg |
+- **Zero-dependency frontend.** `web/index.html` is a single static file with no
+  build step and no external CDN dependencies.
+
+## Why Gno.land — architecture
+
+JejakPanen is a single realm (package `jejakpanen`) plus a static frontend. Three
+Gno properties are load-bearing for this design, not incidental:
+
+1. **Public `Render` pages.** The realm itself serves human-readable pages through
+   gnoweb — batch list, timeline, verification summary. There is no separate
+   backend or indexer to trust or keep alive: the page a consumer reads is
+   rendered directly from on-chain state by the same code that enforces the rules.
+   A QR code on a bag can point straight at the realm.
+2. **Persistent, transparent state.** Batches, attestations, and hash-chain heads
+   live in realm state that anyone can inspect. The registry's history is as
+   public as its verification pages, which is exactly the trust model provenance
+   needs.
+3. **Caller authentication via crossing functions.** Mutators use the Gno
+   crossing-function style — `func Attest(cur realm, ...)` — where the caller is
+   `cur.Previous().Address()` and every mutator requires
+   `cur.Previous().IsUserCall()`. "Only the assigned cooperative can attest stage
+   1" is enforced by the runtime's authenticated caller, not by a password, an
+   API key, or an admin's goodwill.
+
+```text
+┌────────────────────────────┐        ┌──────────────────────────────────┐
+│  web/index.html (static)   │        │  Realm: jejakpanen               │
+│  hero · how it works ·     │ link   │                                  │
+│  demo cards · verify form  │───────▶│  CreateBatch / Attest / Recall   │
+└────────────────────────────┘        │  SeedDemo (deployer-only, once)  │
+                                      │  Render / GetBatch / GetTimeline │
+  Farmer · Cooperative ·              │  VerifyChain / BatchCount        │
+  Processor · Roaster                 │  state: batches + hash chains    │
+  (each signs with own account) ─────▶│                                  │
+                                      └──────────────────────────────────┘
+        Consumer scans QR / opens link ──▶ gnoweb Render page (public)
+```
+
+### Data model (summary)
+
+A **batch** records its code, name, region, variety, harvest date (`YYYY-MM-DD`),
+weight in kg, document hash, organizer, the four actor addresses, creation time
+and block height, next stage, recall flag/reason, current hash-chain head, and up
+to four attestations. An **attestation** records stage, actor, location, note,
+document hash, previous hash, its own hash, timestamp, and block height.
+
+Hash-chain rule:
+
+```text
+genesis     = SHA-256("jejakpanen/genesis|" + code + "|" + name + "|" + region
+                      + "|" + variety + "|" + harvestDate + "|" + weightKg + "|"
+                      + organizer + "|" + farmer + "|" + cooperative + "|"
+                      + processor + "|" + roaster + "|" + docHash + "|" + createdAt)
+attestation = SHA-256(prevHash + "|" + code + "|" + stage + "|" + actor + "|"
+                      + location + "|" + note + "|" + docHash + "|" + timestamp)
+```
+
+`VerifyChain(code)` recomputes the genesis hash and every attestation hash from
+stored fields and compares them against the recorded chain. The genesis hash
+therefore binds every recorded batch field — including a designated actor who
+has not attested yet — and the verify page lists those fields next to the exact
+preimage so anyone can re-hash it with any SHA-256 tool.
+
+## Security and trust model
+
+- **No escrow, no funds.** All mutators reject attached coins. The realm never
+  holds money, so there is nothing to drain and nothing to get stuck.
+- **No admin edit or delete.** There is no function — for the organizer, the
+  deployer, or anyone — that modifies or removes a batch or an attestation.
+  The only post-registration overlay is `Recall`, which is organizer-only,
+  requires a reason, is irreversible, and leaves the full history readable.
+- **Authenticated, assigned actors.** Every mutator requires a direct user call;
+  `Attest` additionally requires the caller to be exactly the actor assigned to
+  the next stage. Stages cannot be skipped or repeated; a completed or recalled
+  batch accepts no further attestations.
+- **Demo data cannot impersonate real data.** Demo batches are created once, by
+  the realm deployer only, carry `Demo=true`, render with a visible DEMO DATA
+  label, and use the reserved `DEMO-` code prefix that real registrations are
+  rejected for using.
+- **Bounded inputs.** Strict caps everywhere (code 4–24 chars from a safe charset;
+  name ≤ 80, region/variety ≤ 60, location ≤ 80, note and recall reason ≤ 280
+  characters; weight 1–100,000 kg; document hash exactly 64 lowercase hex;
+  maximum 500 batches), and all user strings are markdown-escaped at render time.
+- **Honest limits.** JejakPanen proves that specific accounts attested specific
+  claims in a specific order, and that no hash-bound field of the record was
+  altered afterwards. Exactly three recorded items are **not** hash-bound: the
+  recall overlay (flag, reason, time — organizer-only, one-shot, irreversible,
+  permanently visible, but `VerifyChain` says nothing about it), the demo
+  label (enforced instead by the reserved `DEMO-` prefix and deployer-only
+  one-shot seeding), and block heights (recorded and rendered; timestamps
+  *are* hash-bound). It also cannot prove the physical coffee in a bag is the
+  coffee that was attested — that last mile still needs honest actors, seals,
+  and spot checks. What it removes is the ability to quietly rewrite the
+  story later.
+- **Trust model, stated plainly.** The organizer designates the four actors
+  without their on-chain consent and could in principle control all four keys;
+  batch codes are first-come, so a code could be squatted. That is why batch
+  and verify pages always show the full organizer and actor addresses:
+  compare them against the cooperative's official addresses before trusting a
+  trail. The chain makes claims attributable and tamper-evident; it does not
+  make an unknown organizer trustworthy.
+- **Adversarially tested.** The realm ships with 19 named tests (wrong-actor /
+  skip / repeat rejection, duplicate and reserved-prefix rejection, input
+  bounds, future-harvest rejection, actor checksum/zero/realm-address
+  rejection, coin rejection on all mutators, recall irreversibility, and
+  16 white-box tamper mutations across every hash-bound field), all passing
+  under `gno test` with `gno fmt`/`gno lint` clean — inventory and exact
+  commands in `realm/TEST-EVIDENCE.md`, design rationale in
+  `realm/DESIGN.md`.
+
+## Verifying a batch
+
+1. Take the batch code printed on the bag (for example, `DEMO-GAYO-01`,
+   `DEMO-TORAJA-01`, or `DEMO-BALI-01` from the demo cards).
+2. Open the verification page. The realm address is
+   `g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh` (deployment pending faucet — see Status; these links go live
+   only once the realm is deployed and the demo is seeded):
+
+   ```text
+   https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/<CODE>
+   ```
+
+   Demo examples (same pending-deployment caveat):
+   [verify `DEMO-GAYO-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01) ·
+   [verify `DEMO-TORAJA-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-TORAJA-01) ·
+   [verify `DEMO-BALI-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-BALI-01)
+
+   Or use the verify-by-code form in `web/index.html`, which builds this link
+   for you.
+3. Read the timeline: who attested each stage, where, when, and with which
+   document hash — plus the chain-validity result. A `verified` status means all
+   four stages attested in order and the hash chain recomputes cleanly.
+
+**QR codes:** the verification URL above is the QR target for bag labels and café
+counter cards — one static link per batch, no app required to check it. A QR
+asset encoding the `DEMO-GAYO-01` verify URL
+(`https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01`)
+is in `assets/qr-verify.png` / `assets/qr-verify.svg`; like the links above,
+it resolves only after deployment (pending faucet).
+
+## Two-minute demo
+
+1. **(0:00)** Open the frontend — the problem in one line, and three demo batch
+   cards with full four-stage timelines.
+2. **(0:30)** Click a demo batch (e.g. `DEMO-GAYO-01`). Walk the timeline: farmer registers the harvest,
+   cooperative receives it, processor processes it, roaster completes the chain —
+   each step attributed to a different designated actor, each linked by hash.
+   (Demo batches are seeded once by the deployer with fictional actors; real
+   batches are attested by each actor signing with their own account.)
+3. **(1:15)** Open the `verify/<CODE>` page: chain verdict MATCH, every
+   hash-bound field recomputed from its exact preimage. Point out the DEMO
+   DATA label and the reserved `DEMO-` prefix.
+4. **(1:40)** Show what cannot happen: attest out of order, attest as the wrong
+   actor, edit history, attach coins — each is rejected by the realm.
+5. **(2:00)** Close on the QR flow: this link is what goes on a real bag.
+
+<!-- TODO-LIVE: demo video link -->
+
+## Running locally
+
+Toolchain is pinned to **Gno v1.8.1** (the Onyx testnet runs v1.8.1-rc.1, same
+commit). Install the `gno` and `gnokey` tools from the official
+[gnolang/gno](https://github.com/gnolang/gno) releases / installer, then:
+
+```bash
+git clone https://github.com/xkreyss-arch/jejakpanen
+cd jejakpanen/realm
+
+gno fmt -diff .               # formatting (must print nothing)
+gno lint .                    # lint
+gno test -v .                 # realm tests: 19/19 PASS
+```
+
+(If your `gno` binary cannot find its stdlibs, point `GNOROOT` at a Gno
+v1.8.1 source tree first — exact recipe and test inventory in
+`realm/TEST-EVIDENCE.md`.)
+
+To explore the frontend, open `web/index.html` in any browser — it is a single
+static file with no build step. Its verification links point at the realm address
+configured in the single `REALM_ADDR` constant at the top of the file.
+
+Testnet reference:
+
+- Network: Onyx (`onyx-1`)
+- RPC: `https://rpc.onyx.testnets.gno.land:443`
+- gnoweb: `https://onyx.testnets.gno.land`
+
+## Deployment
+
+| What | Link |
+|---|---|
+| GitHub repository | https://github.com/xkreyss-arch/jejakpanen |
+| Onyx testnet realm | **Deployment pending faucet — not live yet.** Path will be `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen` |
+| Batch page example | Pending deployment — https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/DEMO-GAYO-01 |
+| Verify page example | Pending deployment — https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01 |
+| Frontend | `TODO-LIVE` (static file in `web/index.html`; hosting pending) |
+| Demo video | `TODO-LIVE` |
+| DoraHacks submission | `TODO-LIVE` |
+
+The realm address above is the real deployer address and the links are the
+exact URLs that will serve the pages — but the realm itself is **not
+deployed yet** (waiting on Onyx faucet funds via hCaptcha). We will flip
+these rows to "live" only after deployment, demo seeding, and a smoke test
+are verified. A mainnet deployment is planned only if gas funding is
+secured; we will not announce one before it exists.
+
+## Roadmap — retention, realistically
+
+Provenance only matters if batches keep flowing through it after the hackathon.
+Our plan is deliberately small and physical-world first:
+
+- **Pilot with one coffee cooperative.** Target: a single Indonesian cooperative
+  registering its real lots for one harvest season — on the order of 20–50
+  batches — with the four actor accounts held by the actual farmer group,
+  cooperative, processor, and a partner roaster. Success is measured in batches
+  that reach `verified`, not registrations.
+- **Roasters and cafés as the demand side.** A QR on the bag or counter card gives
+  the roaster a story they can sell and the consumer a check they can run in ten
+  seconds. Each café that prints the QR becomes a recurring verification surface
+  and a reason for the next batch to be registered.
+- **Community before scale.** Indonesian specialty-coffee communities (home
+  brewers, roaster collectives, origin-story content creators) are the natural
+  first audience: they already trade origin details and will stress-test the
+  verification flow for free. Honest early targets: dozens of active actor
+  accounts and hundreds of verifications in the pilot season — not thousands of
+  speculative users.
+- **Then, and only then:** mainnet deployment, document-hosting helpers (hash a
+  photo in the browser before attesting), printable QR label sheets for
+  cooperatives, and read APIs for marketplaces that want a "verified origin"
+  badge. No token, no escrow, no marketplace fees are planned — the registry
+  stays neutral infrastructure.
+
+## Repository layout
+
+```text
+realm/    Gno realm (jejakpanen.gno) and its tests
+web/      static frontend (index.html, no build step, no CDN)
+assets/   thumbnail and QR/print assets
+docs/     submission and QA documents
+ops/      deployment notes (no secrets)
+video/    demo video materials
+```
+
+## Attribution
+
+Realm API patterns used here — crossing functions with `cur realm` caller
+authentication and public `Render` pages — follow the official Gno documentation
+and examples from the [gnolang/gno](https://github.com/gnolang/gno) project.
+JejakPanen's batch model, hash-chain design, and code are original to this
+project.
+
+## License
+
+MIT (intended) — a `LICENSE` file is not in the repository yet and will be
+added before submission; until then, treat the code as all-rights-reserved
+by its authors.
+<!-- TODO-LIVE: add LICENSE file to the public repo, then simplify this. -->
