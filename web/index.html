@@ -200,6 +200,8 @@
     border-radius:12px;background:#fff;color:var(--ink)}
   .verify-row input:focus{border-color:var(--terra);outline:3px solid rgba(201,138,27,.35)}
   .hint{font-size:.9rem;color:var(--muted);margin-top:10px}
+  .network-note{display:inline-block;font-size:.88rem;font-weight:700;color:var(--terra-dark);
+    background:var(--sand);border:1px solid var(--line);border-radius:999px;padding:4px 14px;margin:0 0 14px}
   .hint button{font:inherit;font-family:var(--mono);font-size:.86rem;background:var(--sand);
     border:1px solid var(--line);border-radius:8px;padding:2px 9px;cursor:pointer;color:var(--ink)}
   .hint button:hover{background:var(--sand-2)}
@@ -603,6 +605,7 @@
     <div class="section-head">
       <p class="eyebrow">Verify by code — live on-chain, right here</p>
       <h2 id="verify-h">Got a code on a sack or a bag? Follow its trail.</h2>
+      <p class="network-note" id="network-note">Network: Onyx testnet — mainnet pending organizer GNOT batch (not live on mainnet yet)</p>
       <p>Type the batch code and <strong>this page asks the chain live</strong>:
         your browser calls the Onyx testnet RPC (<code>abci_query</code>,
         <code>vm/qeval</code>) to run the realm's <code>VerifyChain(code)</code> and
@@ -630,9 +633,8 @@
             <button type="button" data-try-code="DEMO-GAYO-01">DEMO-GAYO-01</button>
             <button type="button" data-try-code="DEMO-TORAJA-01">DEMO-TORAJA-01</button>
             <button type="button" data-try-code="DEMO-BALI-01">DEMO-BALI-01</button>
-            — or a live non-demo batch registered by the team (all four
-            actor keys held by the team for this rehearsal):
-            <button type="button" data-try-code="GAYO-2026-01">GAYO-2026-01</button>
+            — <span id="default-code-hint">or the live non-demo batch:</span>
+            <button type="button" id="default-code-btn" data-try-code="">…</button>
           </p>
         </form>
         <div class="result" id="verify-result" role="status" aria-live="polite"></div>
@@ -644,6 +646,7 @@
         <p>Scan the trail, not just the label.<br>
           Open this link to see who handled this coffee,<br>where, and in what order:</p>
         <p class="pc-url" id="pc-url">—</p>
+        <p style="font-size:.82rem;font-weight:700" id="pc-network">Network: Onyx testnet — mainnet pending organizer GNOT batch</p>
         <p><span class="demo-badge" style="position:static" id="pc-badge">Demo data</span></p>
         <button class="btn ghost small" type="button" id="print-btn">Print this card</button>
         <p style="font-size:.82rem;margin-top:14px">Roasters &amp; cooperatives: print one
@@ -788,31 +791,97 @@
       no trackers, no external dependencies. Live verification queries
       <code>rpc.onyx.testnets.gno.land</code> directly from your browser
       (<code>abci_query</code> · <code>vm/qeval</code>); every gnoweb link is built
-      from one <code>REALM_ADDR</code> constant.</p>
+      from one <code>NETWORK_CONFIG</code> block.</p>
   </div>
 </footer>
 
 <script>
 "use strict";
 /* =====================================================================
-   LIVE on Onyx testnet. Every gnoweb link on this page — demo cards,
-   verifier (batch + verify), printable card, footer — is built from
-   this single constant. Realm path: /r/<REALM_ADDR>/jejakpanen,
-   batch page :batch/<CODE>, chain check :verify/<CODE>.
-   ===================================================================== */
-const REALM_ADDR = "g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh";
-const GNOWEB_BASE = "https://onyx.testnets.gno.land";
+   NETWORK CONFIG — the ONE place that decides which chain this page
+   talks to. Every RPC call and gnoweb link (demo cards, verifier,
+   printable QR label card, footer) is derived from this block.
 
+   CURRENT STATE (honest label, shown on the page): Onyx TESTNET.
+   JejakPanen is NOT live on mainnet yet; mainnet deployment is
+   pending the organizer GNOT batch. Do not flip this block early.
+
+   MAINNET SWITCH (only after the realm is deployed + GPAS-passed +
+   smoke-tested on mainnet and the mainnet RPC CORS check passes —
+   full checklist in docs/frontend-mainnet-switch.md): replace the
+   values below with
+     label:       "Gno.land mainnet"
+     shortLabel:  "mainnet"
+     isTestnet:   false
+     chainId:     "gnoland-1"
+     rpcBase:     "https://rpc.gno.land:443"
+     rpcHost:     "rpc.gno.land"
+     gnowebBase:  "https://gno.land"
+     realmPath:   unchanged (same deployer key, same path)
+     statusNote:  "Network: Gno.land mainnet"
+     defaultCode: the verified mainnet non-demo batch code (do NOT
+                  assume the testnet code carries over)
+     teamExerciseCode / teamExerciseNote: set ONLY if that mainnet
+                  batch really is a team exercise (all actor keys held
+                  by the team); set teamExerciseCode to "" if a genuine
+                  independent actor attested, so no team-exercise label
+                  is shown for their batch.
+   then update the static prose that still says "Onyx testnet"
+   (grep -n "Onyx" index.html), confirm no batch code is hard-coded
+   outside this block (grep for the old default code must match
+   only inside NETWORK_CONFIG), regenerate the QR assets, and copy
+   this root file to web/index.html (byte-identical).
+   Realm path: gno.land/r/<deployer>/jejakpanen, batch page
+   :batch/<CODE>, chain check :verify/<CODE>.
+   ===================================================================== */
+const NETWORK_CONFIG = Object.freeze({
+  label: "Onyx testnet",
+  shortLabel: "Onyx testnet",
+  isTestnet: true,
+  chainId: "onyx-1",
+  rpcBase: "https://rpc.onyx.testnets.gno.land:443",
+  rpcHost: "rpc.onyx.testnets.gno.land",
+  gnowebBase: "https://onyx.testnets.gno.land",
+  realmPath: "gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen",
+  statusNote: "Network: Onyx testnet — mainnet pending organizer GNOT batch (not live on mainnet yet)",
+  /* Batch verified on arrival (no ?code=) and offered in the hint.
+     This is the ONLY place a non-demo batch code is written. */
+  defaultCode: "GAYO-2026-01",
+  /* Team-exercise label: shown only for this exact code. Set to ""
+     when the default batch is NOT a team exercise (e.g. a genuine
+     independent actor attested with their own key). */
+  teamExerciseCode: "GAYO-2026-01",
+  teamExerciseNote: "Live non-demo batch registered by the team — all four actor keys held by the team for this rehearsal",
+  /* Canonical public URL of this page; used for shareable deep links
+     when the page is opened via file:// (origin "null"). */
+  publicFrontendUrl: "https://xkreyss-arch.github.io/jejakpanen/"
+});
+
+function realmUrl() {
+  /* realmPath is "gno.land/r/<addr>/jejakpanen"; gnoweb serves it at
+     <gnowebBase>/r/<addr>/jejakpanen on whichever network is set. */
+  return NETWORK_CONFIG.gnowebBase + "/" +
+    NETWORK_CONFIG.realmPath.slice("gno.land/".length);
+}
 function batchUrl(code) {
-  return GNOWEB_BASE + "/r/" + REALM_ADDR + "/jejakpanen:batch/" +
-    encodeURIComponent(code);
+  return realmUrl() + ":batch/" + encodeURIComponent(code);
 }
 function verifyUrl(code) {
-  return GNOWEB_BASE + "/r/" + REALM_ADDR + "/jejakpanen:verify/" +
-    encodeURIComponent(code);
+  return realmUrl() + ":verify/" + encodeURIComponent(code);
 }
-function realmUrl() {
-  return GNOWEB_BASE + "/r/" + REALM_ADDR + "/jejakpanen";
+/* Shareable deep link to this page verifying one batch: ?code=<CODE>.
+   Only ever built from a code that passed isValidCode(). */
+function deepLinkUrl(code) {
+  /* On file:// (or a sandboxed frame) location.origin is the string
+     "null", which would produce a broken "null/…?code=…" link; fall
+     back to the canonical public frontend URL so the copied link
+     still opens this page verifying the same batch. */
+  const origin = window.location.origin;
+  const base = (origin && origin !== "null" &&
+      /^https?:$/.test(window.location.protocol))
+    ? origin + window.location.pathname
+    : NETWORK_CONFIG.publicFrontendUrl;
+  return base + "?code=" + encodeURIComponent(code) + "#verify";
 }
 
 /* Demo data — mirrors docs/seed-story.md verbatim (codes, names, regions,
@@ -975,6 +1044,36 @@ function isValidCode(code) {
   return CODE_RE.test(code);
 }
 
+/* Deep link: ?code=<CODE> verifies that batch on arrival (QR labels and
+   shared links point here). The raw parameter is length-capped BEFORE
+   any use, normalized, and must match CODE_RE ([A-Z0-9-]{4,24}) —
+   anything else is rejected without being echoed into the page, so a
+   crafted ?code= cannot inject markup (all rendering is textContent)
+   or break out of the qeval expression. Returns {present, code} with
+   code null when present-but-invalid. */
+function deepLinkCode(search) {
+  let raw = null;
+  try { raw = new URLSearchParams(search || "").get("code"); }
+  catch (e) { return { present: false, code: null }; }
+  if (raw === null) return { present: false, code: null };
+  if (raw.length > 64) return { present: true, code: null };
+  const code = normalizeCode(raw);
+  return { present: true, code: isValidCode(code) ? code : null };
+}
+
+/* Keep the address bar shareable: ?code=<CODE> always names the batch
+   being verified. Only validated codes reach this. */
+function syncDeepLink(code) {
+  try {
+    /* Preserve any other query parameters; only "code" is ours. */
+    const params = new URLSearchParams(window.location.search || "");
+    params.set("code", code);
+    window.history.replaceState(null, "",
+      window.location.pathname + "?" + params.toString() +
+      window.location.hash);
+  } catch (e) { /* file:// or sandboxed frame: link just isn't synced */ }
+}
+
 function copyText(text, button) {
   function done() {
     if (!button) return;
@@ -1009,11 +1108,11 @@ const submitBtn = document.getElementById("verify-submit");
 
 /* =====================================================================
    Live on-chain verification — no wallet, no account, no backend.
-   The browser talks straight to the Onyx testnet RPC:
-     GET https://rpc.onyx.testnets.gno.land:443/abci_query
-         ?path="vm/qeval"&data="<base64 expression>"
-     expression = gno.land/r/<REALM_ADDR>/jejakpanen.VerifyChain("CODE")
-               or gno.land/r/<REALM_ADDR>/jejakpanen.GetBatch("CODE")
+   The browser talks straight to the configured network's RPC
+   (NETWORK_CONFIG.rpcBase — Onyx testnet today):
+     GET <rpcBase>/abci_query?path="vm/qeval"&data="<base64 expression>"
+     expression = <realmPath>.VerifyChain("CODE")
+               or <realmPath>.GetBatch("CODE")
    The reply's result.response.ResponseBase.Data is base64 of e.g.
    "(true bool)" or '("CODE|name|...|status|...|headHash|..." string)'.
    If the realm call panics (e.g. unknown batch code), ResponseBase.Error
@@ -1022,11 +1121,11 @@ const submitBtn = document.getElementById("verify-submit");
    code into the expression cannot inject anything. Zero dependencies:
    fetch + atob + TextDecoder, all built into the browser.
    ===================================================================== */
-const RPC_BASE = "https://rpc.onyx.testnets.gno.land:443";
+const RPC_BASE = NETWORK_CONFIG.rpcBase;
 const RPC_TIMEOUT_MS = 12000;
 
 function qevalUrl(fnName, code) {
-  const expr = "gno.land/r/" + REALM_ADDR + "/jejakpanen." + fnName +
+  const expr = NETWORK_CONFIG.realmPath + "." + fnName +
     '("' + code + '")';
   return RPC_BASE + "/abci_query?path=" + encodeURIComponent('"vm/qeval"') +
     "&data=" + encodeURIComponent('"' + btoa(expr) + '"');
@@ -1079,7 +1178,8 @@ async function qeval(fnName, code) {
         " seconds");
     }
     if (err instanceof TypeError) { /* fetch network failure */
-      throw new Error("network error reaching the Onyx RPC (" +
+      throw new Error("network error reaching the " +
+        NETWORK_CONFIG.shortLabel + " RPC (" +
         err.message + ")");
     }
     throw err;
@@ -1151,9 +1251,9 @@ function appendBatchFacts(box, batch) {
   fact("Head hash", batch.headHash, true);
   fact("Batch type", batch.demo
     ? "Demo data — fictional, labelled on-chain"
-    : batch.code === "GAYO-2026-01"
-      ? "Live non-demo batch registered by the team — all four actor " +
-        "keys held by the team for this rehearsal"
+    : NETWORK_CONFIG.teamExerciseCode &&
+        batch.code === NETWORK_CONFIG.teamExerciseCode
+      ? NETWORK_CONFIG.teamExerciseNote
       : "Non-demo batch");
   fact("Recalled", batch.recalled
     ? "YES — " + (batch.recallReason || "no reason recorded")
@@ -1185,8 +1285,15 @@ function appendVerifyActions(box, code, withRetry) {
   copyBtn.type = "button";
   copyBtn.addEventListener("click", function () { copyText(url, copyBtn); });
   actions.appendChild(copyBtn);
+  const shareBtn = el("button", "btn ghost small", "Copy verify deep link");
+  shareBtn.type = "button";
+  shareBtn.addEventListener("click", function () {
+    copyText(deepLinkUrl(code), shareBtn);
+  });
+  actions.appendChild(shareBtn);
   box.appendChild(actions);
   box.appendChild(el("div", "url", url));
+  box.appendChild(el("div", "url", deepLinkUrl(code)));
 }
 
 let verifySeq = 0;
@@ -1216,7 +1323,8 @@ function verdictFor(chain, batch, code) {
       batch.nextStage >= 4) {
     return { kind: "ok", verdict: "match",
       headline: "✓ MATCH — hash chain verified live on-chain",
-      detail: "The Onyx RPC reports that the realm recomputed the " +
+      detail: "The " + NETWORK_CONFIG.shortLabel +
+        " RPC reports that the realm recomputed the " +
         "genesis hash and all four attestations for " + code +
         " and the whole chain matches. Any edited hash-bound field " +
         "would have made this fail; the recall overlay, demo label, " +
@@ -1264,6 +1372,7 @@ async function verifyCode(raw) {
     return null;
   }
   const seq = ++verifySeq;
+  syncDeepLink(code);
   updatePrintCard(code);
   if (submitBtn) submitBtn.disabled = true;
   result.setAttribute("aria-busy", "true");
@@ -1273,11 +1382,12 @@ async function verifyCode(raw) {
     spinner.setAttribute("aria-hidden", "true");
     p.appendChild(spinner);
     p.appendChild(document.createTextNode(
-      'Asking the Onyx testnet RPC from your browser — VerifyChain("' +
+      'Asking the ' + NETWORK_CONFIG.label +
+      ' RPC from your browser — VerifyChain("' +
       code + '") + GetBatch("' + code + '")…'));
     box.appendChild(p);
     box.appendChild(el("p", "proof-line",
-      "GET rpc.onyx.testnets.gno.land/abci_query?path=\"vm/qeval\"" +
+      "GET " + NETWORK_CONFIG.rpcHost + "/abci_query?path=\"vm/qeval\"" +
       "&data=\"<base64 expression>\" · no wallet, no account"));
   });
 
@@ -1306,7 +1416,7 @@ async function verifyCode(raw) {
        batch.headHash.slice(0, 12) + "…"
      : batchRes.ok ? "unparseable reply"
      : batchRes.error.isChainError ? "realm error" : "unreachable") +
-    " · via abci_query vm/qeval on rpc.onyx.testnets.gno.land";
+    " · via abci_query vm/qeval on " + NETWORK_CONFIG.rpcHost;
 
   /* Unknown code: GetBatch panics in the realm, VerifyChain is false.
      That is an honest "not found", not a broken chain. */
@@ -1322,7 +1432,8 @@ async function verifyCode(raw) {
             "this is “not found”, not a tampered chain. "
           : "") +
         "Check the code on the sack or bag; if it should exist, it has " +
-        "not been registered on the Onyx testnet realm."));
+        "not been registered on the " + NETWORK_CONFIG.label +
+        " realm."));
       box.appendChild(el("p", "proof-line", proof));
       appendVerifyActions(box, code, false);
     });
@@ -1333,7 +1444,8 @@ async function verifyCode(raw) {
   if (!chainRes.ok && !batchRes.ok) {
     showResult("err", function (box) {
       box.appendChild(el("strong", "verdict",
-        "Couldn't reach the Onyx RPC — no verdict."));
+        "Couldn't reach the " + NETWORK_CONFIG.shortLabel +
+        " RPC — no verdict."));
       box.appendChild(el("p", null,
         "This page could not ask the chain about " + code + ", so it will " +
         "not claim the batch is verified or broken. " +
@@ -1413,6 +1525,7 @@ document.querySelectorAll("[data-view-code]").forEach(function (btn) {
 const pcCode = document.getElementById("pc-code");
 const pcUrl = document.getElementById("pc-url");
 const pcBadge = document.getElementById("pc-badge");
+const pcNetwork = document.getElementById("pc-network");
 function updatePrintCard(code) {
   if (!pcCode || !pcUrl) return;
   pcCode.textContent = code;
@@ -1420,6 +1533,7 @@ function updatePrintCard(code) {
   if (pcBadge) {
     pcBadge.textContent = code.indexOf("DEMO-") === 0 ? "Demo data" : "JejakPanen batch";
   }
+  if (pcNetwork) pcNetwork.textContent = NETWORK_CONFIG.statusNote;
 }
 const printBtn = document.getElementById("print-btn");
 if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
@@ -1430,14 +1544,51 @@ if (footerRealm) {
   footerRealm.href = realmUrl();
   footerRealm.target = "_blank";
   footerRealm.rel = "noopener";
+  footerRealm.textContent = "Realm on " + NETWORK_CONFIG.label + " (gnoweb)";
+}
+const networkNote = document.getElementById("network-note");
+if (networkNote) networkNote.textContent = NETWORK_CONFIG.statusNote;
+/* Hint button for the default batch, filled from NETWORK_CONFIG so
+   the code and its team-exercise wording live in exactly one place. */
+const defaultCodeBtn = document.getElementById("default-code-btn");
+const defaultCodeHint = document.getElementById("default-code-hint");
+if (defaultCodeBtn && NETWORK_CONFIG.defaultCode) {
+  defaultCodeBtn.setAttribute("data-try-code", NETWORK_CONFIG.defaultCode);
+  defaultCodeBtn.textContent = NETWORK_CONFIG.defaultCode;
+  if (defaultCodeHint) {
+    defaultCodeHint.textContent =
+      NETWORK_CONFIG.teamExerciseCode === NETWORK_CONFIG.defaultCode
+        ? "or a live non-demo batch registered by the team (all four " +
+          "actor keys held by the team for this rehearsal):"
+        : "or the live non-demo batch:";
+  }
+} else if (defaultCodeBtn) {
+  defaultCodeBtn.hidden = true;
+  if (defaultCodeHint) defaultCodeHint.hidden = true;
 }
 document.getElementById("year").textContent = String(new Date().getFullYear());
 selectTab("DEMO-GAYO-01", false);
-/* Show a live verdict on arrival: verify the team's live non-demo
-   rehearsal batch against the chain immediately (honest loading/error
+/* Arrival behavior: a ?code=<CODE> deep link verifies that batch
+   (invalid codes get the plain "doesn't look right" message, never an
+   echo of the raw parameter). Without one, show a live verdict on
+   arrival for NETWORK_CONFIG.defaultCode (honest loading/error
    states included). */
-if (input) input.value = "GAYO-2026-01";
-verifyCode("GAYO-2026-01");
+const deepLink = deepLinkCode(window.location.search);
+if (deepLink.present && deepLink.code) {
+  if (input) input.value = deepLink.code;
+  if (DEMO_BATCHES[deepLink.code]) selectTab(deepLink.code, false);
+  const verifySection = document.getElementById("verify");
+  if (verifySection) {
+    try { verifySection.scrollIntoView(); } catch (e) { /* no-op */ }
+  }
+  verifyCode(deepLink.code);
+} else if (deepLink.present) {
+  if (input) input.value = "";
+  verifyCode("");
+} else {
+  if (input) input.value = NETWORK_CONFIG.defaultCode;
+  verifyCode(NETWORK_CONFIG.defaultCode);
+}
 </script>
 </body>
 </html>

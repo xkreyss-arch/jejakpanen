@@ -2,6 +2,63 @@
 
 **From Indonesian coffee farms to your cup — every handoff, attested on-chain.**
 
+## Judge path — verify in 60 seconds (no wallet)
+
+1. **Open the [live frontend](https://xkreyss-arch.github.io/jejakpanen/).** On load it
+   verifies the live non-demo batch `GAYO-2026-01` against the Onyx testnet chain
+   (RPC `vm/qeval` → `VerifyChain` + `GetBatch`; no wallet, no account). Expect a
+   green MATCH verdict and status `verified` (4/4 stages).
+2. **Cross-check on-chain:** open the batch's
+   [verify page](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01)
+   (every hash-bound field recomputed from its exact preimage, so you can re-hash
+   it yourself) and its
+   [timeline](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01).
+3. **Negative test:** type `NOPE-404` into the frontend's verify form. Expect an
+   honest "not found" (`VerifyChain` returns false) — the page never invents a
+   verdict for a batch that does not exist. (Wrong-actor, out-of-order, and
+   coin-attached attestations are likewise rejected by the realm; those need a
+   signing key, so they are covered by the test suite below instead of this path.)
+
+**Trust model, stated first and plainly:**
+
+- **Self-attestation.** The chain proves that the designated accounts attested
+  specific claims in a specific order and that no hash-bound field was altered
+  afterwards. It does not prove the claims are true, or that the physical coffee
+  in a bag is the coffee that was attested.
+- **The non-demo batch is a team exercise.** `GAYO-2026-01` was registered by the
+  team to exercise the live flow: the organizer is the deployer, all four actor
+  keys are held and were funded by the team, and the four attestations landed
+  within seconds in one session. The three `DEMO-` batches are seeded demo data
+  and labeled as such. **Independent adoption is zero** — no independent farmer,
+  cooperative, processor, or roaster uses JejakPanen yet.
+- **Not on mainnet yet.** JejakPanen is live on the Onyx testnet only (GPAS
+  passed). Mainnet deployment waits for the organizer's GNOT batch, due
+  16 Dec 2026 20:00 WIB; we will claim mainnet only after it is deployed and
+  verified live.
+- **A document hash does not prove document contents.** Only SHA-256 hashes are
+  stored; a hash proves a presented document matches what was recorded, not that
+  the document is truthful or complete.
+- **Recall is organizer-only.** Only the batch organizer can recall, with a
+  mandatory reason; it is irreversible and permanently visible, and the recall
+  overlay (like the demo label and block heights) is deliberately not hash-bound.
+  The organizer also designates the four actors without their on-chain consent
+  and could in principle control all four keys — always compare the organizer
+  and actor addresses shown on the batch page before trusting a trail.
+- **Frontend verdicts trust one RPC endpoint.** The frontend reads an unsigned
+  `vm/qeval` response from the Onyx RPC and does not recompute hashes locally;
+  step 2 above (the realm's own gnoweb verify page, with open preimages) is the
+  independent cross-check.
+
+**Test evidence (only what we have actually run):**
+
+| Evidence | Result | Where |
+|---|---|---|
+| Realm test suite (`gno test`, `gno fmt`/`gno lint` clean) | 19/19 PASS | `realm/TEST-EVIDENCE.md` |
+| QC probe of the hosted frontend verdict functions | 40/40 PASS | `docs/qc-report.md` |
+| QC exhaustive sweep of frontend verdict combinations (chain × status × stage × recalled) | 180 combinations, exactly 1 green | `docs/qc-report.md` |
+| Post-deploy smoke test (RPC, GPAS, package metadata, renders, `VerifyChain`, deployer) | 7/7 PASS | `ops/` smoke script, `STATUS.md` |
+| GPAS approval on Onyx testnet | Passed | Realm live at the link below |
+
 ### ▶ [Live frontend](https://xkreyss-arch.github.io/jejakpanen/) · [Demo video (115 s)](https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4) · [Live realm on Onyx testnet](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen)
 
 JejakPanen is a coffee provenance registry on [Gno.land](https://gno.land). A batch of
@@ -352,7 +409,7 @@ Testnet reference:
 | Mainnet realm | Not deployed yet — planned after the organizer's GNOT batch (same deployer key); no link claimed until verified live |
 | Frontend | **LIVE** — https://xkreyss-arch.github.io/jejakpanen/ (HTTP 200; live on-chain verification via RPC `vm/qeval`, no wallet, plus verification-link builder; source: `web/index.html`) |
 | Demo video | **LIVE** — https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4 (115.0 s, `video/mp4`; file in repo: `video/jejakpanen-demo.mp4`) |
-| DoraHacks submission | `TODO-LIVE` (not submitted yet) |
+| DoraHacks submission | Submitted 15 Dec 2026 — https://dorahacks.io/build/54584 (Under Review; mainnet link to be added after the organizer's GNOT batch) |
 
 The testnet links above are live and verified. A mainnet deployment is
 planned only once gas funding is secured; we will not announce one before
