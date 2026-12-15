@@ -436,7 +436,7 @@
         <p class="role-id">the last handover</p>
         <p>Attests arrival: sealed sacks checked against the code before the
           first roast. The chain is complete — and stays public.</p>
-        <span class="status-chip">→ roasted → verified</span>
+        <span class="status-chip">→ verified</span>
       </article>
     </div>
     <div class="strict-note">
@@ -457,11 +457,14 @@
       <p>Every attestation's hash is computed from the previous hash plus its own
         stage, actor, location, note, document hash, and timestamp. The realm
         exposes <code>VerifyChain(code)</code>, which recomputes the genesis hash
-        and every attestation from scratch — so tampering with any field, at any
-        stage, makes verification fail.</p>
+        and every attestation from scratch — so tampering with any
+        <em>hash-bound</em> field, at any stage, makes verification fail.
+        Three recorded items are deliberately <em>not</em> hash-bound — the
+        recall overlay (flag, reason, time), the demo label, and block
+        heights — and <code>VerifyChain</code> says nothing about those.</p>
     </div>
     <div class="hashflow" aria-label="Hash chain: genesis, farmer, cooperative, processor, roaster">
-      <div class="hashnode"><b>Genesis</b><code>sha256(code · organizer · doc · time)</code></div>
+      <div class="hashnode"><b>Genesis</b><code>sha256(code · name · region · variety · harvest · weight · organizer · 4 actors · doc · time)</code></div>
       <span class="hashlink" aria-hidden="true">→</span>
       <div class="hashnode"><b>🌱 Farmer</b><code>hash(prev · stage 0 · …)</code></div>
       <span class="hashlink" aria-hidden="true">→</span>
@@ -494,8 +497,9 @@
       <h2 id="demo-h">Three islands, three processes, three journeys</h2>
       <p>These seeded batches use fictional farmers, cooperatives, mills, and
         roasteries in real coffee regions — so you can walk the full trail today.
-        Their codes carry the reserved <code>DEMO-</code> prefix, which real
-        batches can never use: demo data can never masquerade as the real thing.</p>
+        Their codes carry the reserved <code>DEMO-</code> prefix, which
+        non-demo batches can never use: demo data can never masquerade as a
+        non-demo batch.</p>
     </div>
 
     <div class="grid-3">
@@ -599,11 +603,16 @@
     <div class="section-head">
       <p class="eyebrow">Verify by code — live on-chain, right here</p>
       <h2 id="verify-h">Got a code on a sack or a bag? Follow its trail.</h2>
-      <p>Type the batch code and <strong>this page queries the chain itself</strong>:
+      <p>Type the batch code and <strong>this page asks the chain live</strong>:
         your browser calls the Onyx testnet RPC (<code>abci_query</code>,
         <code>vm/qeval</code>) to run the realm's <code>VerifyChain(code)</code> and
         <code>GetBatch(code)</code> — no wallet, no account, no server of ours in
-        between. The verdict below is the chain's answer, not a screenshot of one.
+        between. Stated plainly: the verdict below is what <em>one</em> RPC
+        endpoint (<code>rpc.onyx.testnets.gno.land</code>) reports, and qeval
+        replies are not signed — this page trusts that endpoint to answer
+        honestly and does not recompute the hashes locally. Cross-check on
+        gnoweb (the realm's own verify page, linked with every verdict) or
+        through another RPC endpoint when it matters.
         If the RPC can't be reached, the page says so instead of guessing.</p>
     </div>
     <div class="verify-grid">
@@ -621,7 +630,8 @@
             <button type="button" data-try-code="DEMO-GAYO-01">DEMO-GAYO-01</button>
             <button type="button" data-try-code="DEMO-TORAJA-01">DEMO-TORAJA-01</button>
             <button type="button" data-try-code="DEMO-BALI-01">DEMO-BALI-01</button>
-            — or the first real (non-demo) batch:
+            — or a live non-demo batch registered by the team (all four
+            actor keys held by the team for this rehearsal):
             <button type="button" data-try-code="GAYO-2026-01">GAYO-2026-01</button>
           </p>
         </form>
@@ -666,7 +676,9 @@
             skipped stage, or repeat: the call panics.</span></li>
           <li><b>Tampering is detectable</b><span>Every attestation hashes the
             previous one; <code>VerifyChain</code> recomputes the whole chain
-            for anyone, for free.</span></li>
+            for anyone, for free. It covers the hash-bound fields only — the
+            recall overlay, the demo label, and block heights are not
+            hash-bound.</span></li>
           <li><b>Demo data is labelled</b><span>Seeded batches carry the reserved
             <code>DEMO-</code> prefix and a visible DEMO DATA label — they can
             never pass as real coffee.</span></li>
@@ -702,8 +714,9 @@
     <details>
       <summary>Do I need a wallet or an account to verify a batch?</summary>
       <p>No. Verification is a public read: the form above runs
-        <code>VerifyChain</code> and <code>GetBatch</code> against the Onyx RPC
-        directly from your browser, and the code also opens the batch timeline on
+        <code>VerifyChain</code> and <code>GetBatch</code> against one Onyx RPC
+        endpoint directly from your browser (its unsigned answer is trusted —
+        cross-check on gnoweb when it matters), and the code also opens the batch timeline on
         gnoweb, rendered by the realm itself. Only the four actors and the
         organizer ever sign anything.</p>
     </details>
@@ -727,7 +740,7 @@
       <p>No — and they say so. The farmers, cooperatives, mills, and roasteries
         are fictional; the regions, varieties, and processes are real Indonesian
         coffee geography. Demo codes use the reserved <code>DEMO-</code> prefix
-        that real batches can never claim.</p>
+        that non-demo batches can never claim.</p>
     </details>
     <details>
       <summary>Who is this for, beyond the hackathon?</summary>
@@ -1099,14 +1112,16 @@ function parseQevalString(text) {
    code|name|region|variety|harvestDate|weightKg|docHash|organizer|
    farmer|cooperative|processor|roaster|status|custody|nextStage|
    headHash|createdAt|createdHeight|recalled|recallReason|demo
-   Free-text fields could contain "|", so the verdict fields (status,
-   nextStage, headHash, recalled, demo) are anchored from the tail by
-   shape — status word, g1 custody, stage digit, 64-hex head hash —
-   and stay exact even if a name contains a pipe. */
+   The realm rejects "|" (and control characters) in free-text fields at
+   input, so this format is unambiguous; the verdict fields (status,
+   nextStage, headHash, recalled, demo) are still anchored from the tail
+   by shape — status word, g1 custody, stage digit, 64-hex head hash.
+   Status words are exactly statusOf's in the realm: awaiting_farmer (0
+   attestations), registered, in_transit, processing, verified, recalled. */
 function parseBatch(pipe) {
   const m = new RegExp(
     "^([^|]*)\\|(.*)\\|" +
-    "(registered|in_transit|processing|roasted|verified|recalled)\\|" +
+    "(awaiting_farmer|registered|in_transit|processing|verified|recalled)\\|" +
     "(g1[0-9a-z]+)\\|([0-4])\\|([0-9a-f]{64})\\|(\\d+)\\|(\\d+)\\|" +
     "(true|false)\\|(.*)\\|(true|false)$").exec(pipe);
   if (!m) return null;
@@ -1136,7 +1151,10 @@ function appendBatchFacts(box, batch) {
   fact("Head hash", batch.headHash, true);
   fact("Batch type", batch.demo
     ? "Demo data — fictional, labelled on-chain"
-    : "Real batch (not demo)");
+    : batch.code === "GAYO-2026-01"
+      ? "Live non-demo batch registered by the team — all four actor " +
+        "keys held by the team for this rehearsal"
+      : "Non-demo batch");
   fact("Recalled", batch.recalled
     ? "YES — " + (batch.recallReason || "no reason recorded")
     : "No");
@@ -1172,6 +1190,67 @@ function appendVerifyActions(box, code, withRetry) {
 }
 
 let verifySeq = 0;
+
+/* Verdict from (VerifyChain result, parsed batch). Pure, so it can be
+   probed directly. Green MATCH is reserved for a complete, non-recalled
+   batch: VerifyChain alone is true by construction for a batch with 0
+   attestations (genesis only), so it must never headline as "verified"
+   before all four stages are attested. Returns null when only a partial
+   answer is known (handled by the caller). */
+function verdictFor(chain, batch, code) {
+  if (batch && (batch.recalled || batch.status === "recalled")) {
+    return { kind: "err", verdict: "recalled",
+      headline: "⛔ RECALLED — " + code + " must not be traded on",
+      detail: "This batch is recalled" +
+        (batch.recallReason ? " (“" + batch.recallReason + "”)" : "") +
+        ". " + (chain === true
+          ? "Its hash chain is intact, but a recall overrides any " +
+            "verified status — the coffee must not be traded on it."
+          : chain === false
+            ? "VerifyChain also returned false, so the recorded hashes " +
+              "do not reproduce either. Do not trust this trail."
+            : "The chain check could not be completed, but the recall " +
+              "alone settles it: do not trade on this batch.") };
+  }
+  if (chain === true && batch && batch.status === "verified" &&
+      batch.nextStage >= 4) {
+    return { kind: "ok", verdict: "match",
+      headline: "✓ MATCH — hash chain verified live on-chain",
+      detail: "The Onyx RPC reports that the realm recomputed the " +
+        "genesis hash and all four attestations for " + code +
+        " and the whole chain matches. Any edited hash-bound field " +
+        "would have made this fail; the recall overlay, demo label, " +
+        "and block heights are not hash-bound and are not covered " +
+        "by this check." };
+  }
+  if (chain === true && batch && batch.nextStage < 4) {
+    return { kind: "warn", verdict: "incomplete",
+      headline: "◐ Chain intact so far (" + batch.nextStage +
+        "/4) — not yet verified",
+      detail: "VerifyChain returned true, but that only means the " +
+        "hash-bound fields recorded so far match — a batch with " +
+        batch.nextStage + " of 4 attestations (status " + batch.status +
+        ") is not verified coffee. The green MATCH verdict requires " +
+        "all four stages attested, status verified, and no recall." };
+  }
+  if (chain === true) {
+    return { kind: "warn", verdict: "chain-only",
+      headline: "◐ Chain check returned true — no verified verdict",
+      detail: "VerifyChain returned true, but the batch details " +
+        "needed to confirm a complete, non-recalled batch (status " +
+        "verified, 4/4 stages) could not be loaded, so this page " +
+        "will not claim the batch is verified. Try again, or open " +
+        "the realm's own verification page below." };
+  }
+  if (chain === false && batch) {
+    return { kind: "err", verdict: "mismatch",
+      headline: "✕ MISMATCH — VerifyChain returned false for " + code + ".",
+      detail: "The batch exists, but recomputing its hash chain does " +
+        "not reproduce the recorded hashes. Do not trust this trail — " +
+        "treat the coffee as unverified and ask the organizer why." };
+  }
+  return null;
+}
 
 async function verifyCode(raw) {
   const code = normalizeCode(raw);
@@ -1266,46 +1345,22 @@ async function verifyCode(raw) {
     return batchUrl(code);
   }
 
-  if (chain === true) {
-    showResult("ok", function (box) {
+  const verdict = verdictFor(chain, batch, code);
+  if (verdict) {
+    showResult(verdict.kind, function (box) {
       box.appendChild(el("strong", "verdict",
-        "✓ MATCH — hash chain verified live on-chain" +
-        (batch && batch.demo ? " · DEMO DATA" : "")));
-      box.appendChild(el("p", null,
-        "The realm recomputed the genesis hash and every attestation for " +
-        code + " just now, in answer to your browser, and the whole " +
-        "chain matches. Any edited field would have made this fail."));
+        verdict.headline + (batch && batch.demo ? " · DEMO DATA" : "")));
+      box.appendChild(el("p", null, verdict.detail));
       if (batch) {
         appendBatchFacts(box, batch);
-        if (batch.recalled) {
-          box.appendChild(el("p", null,
-            "⚠ This batch is RECALLED (see above) — the chain is intact, " +
-            "but the coffee must not be traded on it."));
-        }
-      } else {
+      } else if (verdict.verdict === "chain-only") {
         box.appendChild(el("p", null,
           "Batch details could not be loaded (" +
           (batchRes.ok ? "unparseable GetBatch reply"
-                       : batchRes.error.message) +
-          "), but the chain verdict above came straight from VerifyChain."));
+                       : batchRes.error.message) + ")."));
       }
       box.appendChild(el("p", "proof-line", proof));
-      appendVerifyActions(box, code, false);
-    });
-    return batchUrl(code);
-  }
-
-  if (chain === false && batch) {
-    showResult("err", function (box) {
-      box.appendChild(el("strong", "verdict",
-        "✕ MISMATCH — VerifyChain returned false for " + code + "."));
-      box.appendChild(el("p", null,
-        "The batch exists, but recomputing its hash chain does not " +
-        "reproduce the recorded hashes. Do not trust this trail — " +
-        "treat the coffee as unverified and ask the organizer why."));
-      appendBatchFacts(box, batch);
-      box.appendChild(el("p", "proof-line", proof));
-      appendVerifyActions(box, code, false);
+      appendVerifyActions(box, code, verdict.verdict === "chain-only");
     });
     return batchUrl(code);
   }
@@ -1378,8 +1433,9 @@ if (footerRealm) {
 }
 document.getElementById("year").textContent = String(new Date().getFullYear());
 selectTab("DEMO-GAYO-01", false);
-/* Show a real live verdict on arrival: verify the first non-demo batch
-   against the chain immediately (honest loading/error states included). */
+/* Show a live verdict on arrival: verify the team's live non-demo
+   rehearsal batch against the chain immediately (honest loading/error
+   states included). */
 if (input) input.value = "GAYO-2026-01";
 verifyCode("GAYO-2026-01");
 </script>

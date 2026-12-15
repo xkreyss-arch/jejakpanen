@@ -9,8 +9,12 @@ URL / status HTTP), bukan klaim builder.
 Status: `PASS` = bukti QA sendiri lulus · `FAIL` = bukti menunjukkan gagal ·
 `BLOCKED` = artefak/akses belum ada · `PENDING` = belum dicek ulang setelah artefak ada.
 
-**Vonis QA saat ini: NO-GO** (awal sprint 15 Des ~08:11 WIB — artefak belum ada,
-toolchain belum terpasang; lihat tabel). Vonis diperbarui tiap verifikasi ulang.
+**Vonis QA saat ini: PASS / GO bersyarat** (uji ulang R2, 15 Des 2026 ~08:49 WIB,
+commit `e70b0b8` — lihat "Uji ulang R2" di akhir file; dua catatan non-blocking:
+header HTTP video tidak terverifikasi langsung oleh QA, dan durasi video 105,2 dtk
+di bawah spek awal QA 2–3 menit namun sesuai klaim README 105 dtk / target ≤2 menit.
+Bila PM mempertahankan spek 2–3 menit sebagai wajib, vonis berbalik NO-GO pada
+item #16 saja.)
 
 ## Checklist
 
@@ -64,3 +68,29 @@ toolchain belum terpasang; lihat tabel). Vonis diperbarui tiap verifikasi ulang.
   deploy/video/paket belum ada) — masuk loop revisi, bukan lapor mentah.
 - 15 Des ~08:21 WIB — regresi penuh: fmt/lint exit 0 bersih, test 16/16 PASS (fresh copy, GNOROOT resep). QR payload terbukti identik URL verify alamat nyata. Frontend REALM_ADDR nyata. Video stabil 105,2 dtk (konflik target 2-3 mnt vs <=2 mnt, butuh vonis PM). Blocker deploy: faucet hCaptcha (khusus Naufal, sudah dieskalasi OPS 08:16), saldo 0 -> Render/GPAS/SeedDemo/VerifyChain on-chain belum bisa diverifikasi. Repo publik dibuat tapi kosong/belum push (STATUS 08:14). Sisa ke submit 16 Des 07.00: ~22 jam 39 mnt; rundown revisi spare ~6,5 jam diterima. Vonis: **NO-GO** — item gagal/blocked persis: #6 README TODO-LIVE, #7 repo belum push, #9-12 on-chain belum deploy, #16 durasi video vs spek, #18 paket placeholder. Semua masuk loop revisi pemilik masing-masing.
 - 15 Des ~08:25 WIB — regresi pasca QC-M1: 19/19 PASS. README TODO-LIVE 7. Vonis tetap **NO-GO** (deploy/GPAS/repo-push/video-link/paket belum). Blocker khusus Naufal: faucet hCaptcha.
+
+## Uji ulang R2 — 15 Des 2026 ~08:49 WIB (setelah revisi, commit e70b0b8)
+
+QA independen dari URL publik + reproduksi sendiri. Execution-risk TIDAK memblokir
+sesi QA kali ini (berbeda dari R1): smoke, fmt, lint, test, dan `git ls-remote`
+semuanya jalan dan hasilnya di bawah adalah output QA sendiri, bukan klaim PM.
+
+| Item | Status | Bukti QA sendiri |
+|---|---|---|
+| Repo publik = commit terpush | PASS | `git ls-remote origin HEAD refs/heads/main` → `e70b0b8ffda3c29a548914735a66ea1abfd0a8dc` (HEAD + main), sama persis HEAD lokal, worktree bersih sebelum edit checklist ini. Catatan: crawl browser GitHub masih basi (01:32 UTC, commit `945c9ae`, README "deployment pending") — itu cache crawl, bukan isi repo; ls-remote membuktikan remote sudah di `e70b0b8`. |
+| README flip-to-live (penyebab NO-GO R1) | PASS | README di `e70b0b8`: baris 5 link live frontend/video/realm; baris 14 "Status: LIVE on the Onyx testnet (verified 15 Dec 2026, GPAS passed)"; batch nyata `GAYO-2026-01` + link batch/verify. Grep placeholder: sisa hanya `TODO-LIVE` baris 334 (DoraHacks submission, memang belum submit — jujur) dan "Mainnet deployment is not live yet" baris 23 (non-klaim jujur). Tidak ada lagi "pending faucet / not live yet" untuk testnet. |
+| Frontend publik | PASS | https://xkreyss-arch.github.io/jejakpanen/ terbuka (crawl <1 menit, 01:48 UTC): hero, 3 kartu DEMO-*, form verify-by-code. Source `index.html` baris 1383-1384: `input.value = "GAYO-2026-01"; verifyCode("GAYO-2026-01");` (auto-run saat load) dan qeval `abci_query`/`vm/qeval` ke `rpc.onyx.testnets.gno.land:443` untuk `VerifyChain`+`GetBatch`. Batas jujur: fetch teks tidak menjalankan JS, jadi verdict live di halaman tidak terlihat dari crawl — dibuktikan silang via gnoweb verify + smoke di bawah. |
+| Realm Onyx + GPAS | PASS | Smoke QA sendiri `bash ops/smoke-test.sh g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh` exit 0, **7 PASS / 0 FAIL**: rpc-status onyx-1 height 1867286 catching_up=false; gpas status=passed; qpkgmeta live (height 1867019); render-home; render-batch DEMO-GAYO-01; VerifyChain(DEMO-GAYO-01)=true; deployer cocok. INFO batch-count=4, demo-seeded=true. |
+| gnoweb batch/verify batch nyata | PASS | `.../jejakpanen` menampilkan Batches (4): 3 DEMO-* berlabel DEMO DATA + `GAYO-2026-01` verified 4/4. `:batch/GAYO-2026-01`: verified, 4 tahap berurutan, head hash `d0ff81cc…163315`. `:verify/GAYO-2026-01`: **Chain verdict: MATCH**, genesis + 4 attestation MATCH, preimage ditampilkan. |
+| Reproduksi fmt/lint/test dari fresh copy | PASS | Salin `realm/` ke `/tmp/qa-jejakpanen-r2/realm`, `PATH=$HOME/.gno/bin:$PATH GNOROOT=$HOME/.gno/gno-v1.8.1`: `gno version v1.8.1`; `gno fmt -diff .` exit 0 diff kosong; `gno lint .` exit 0; `gno test -v .` **19 PASS / 0 FAIL** `ok . 3.20s` (termasuk AttachedCoinsRejected, NonUserCall, tamper, SeedDemo, markdown injection). |
+| Video publik | PASS sebagian / header TIDAK terverifikasi QA | Fetch browser ke https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4 mengembalikan status layanan 200 tetapi tanpa teks terbaca (wajar untuk mp4) dan tanpa header — QA TIDAK mengklaim PASS untuk header `Content-Type`/`Content-Length`. Bukti pengganti: file lokal root dan `video/` identik sha256 `97b73b04…e3b7b`, ffprobe h264 1280x720 + aac, durasi 105,200 dtk, 4.081.187 B. Klaim `video/mp4` di README/paket belum diverifikasi header-nya oleh QA. |
+| Durasi video vs spek | CATATAN | 105,2 dtk < spek awal QA 120-180 dtk (item #16), tetapi README mengklaim "Demo video (105 s)" dan target loop lain ≤2 menit. Non-blocking bila PM menerima target ≤2 menit; blocking bila spek 2-3 menit dipertahankan. |
+| Paket DoraHacks | PASS (testnet) | `docs/dorahacks-pack.md`: link testnet/frontend/video live terisi; sisa `<<PLACEHOLDER_MAINNET_*>>` hanya mainnet (belum deploy, dinyatakan jujur) + checklist submit. |
+| Secret / konsistensi | PASS | Tidak ada file secret ter-track (`.env/.pem/.key/keystore/mnemonic`); alamat realm sama di README/frontend/paket; tidak ada `pending deploy`/`REPLACE_WITH` di frontend/README; thumbnail PNG 1280x720 ada. |
+| Submit DoraHacks | PENDING (di luar QA) | Belum submit (README baris 334 jujur). QA tidak push/submit sesuai tugas; edit checklist ini lokal, belum terpush. |
+
+**Vonis R2: PASS / GO bersyarat** — penyebab NO-GO R1 (README basi + reproduksi
+terblokir) terbukti selesai dengan bukti QA sendiri. Syarat/catatan persis:
+(1) header HTTP video tidak terverifikasi langsung oleh QA (fetch 200 saja);
+(2) durasi 105,2 dtk diterima sebagai target ≤2 menit oleh PM, bukan 2-3 menit;
+(3) mainnet + submit DoraHacks memang belum, dan dinyatakan jujur di artefak.

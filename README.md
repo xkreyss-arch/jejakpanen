@@ -2,7 +2,7 @@
 
 **From Indonesian coffee farms to your cup — every handoff, attested on-chain.**
 
-### ▶ [Live frontend](https://xkreyss-arch.github.io/jejakpanen/) · [Demo video (105 s)](https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4) · [Live realm on Onyx testnet](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen)
+### ▶ [Live frontend](https://xkreyss-arch.github.io/jejakpanen/) · [Demo video (115 s)](https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4) · [Live realm on Onyx testnet](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen)
 
 JejakPanen is a coffee provenance registry on [Gno.land](https://gno.land). A batch of
 coffee is registered once, then four actors — farmer, cooperative, processor, and
@@ -15,9 +15,15 @@ and tampering with any hash-bound field of the recorded history breaks the chain
 > Built for the Gnome Tavern Hackathon.
 > Realm: [https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen)
 > Realm path: `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen`
-> The three labeled demo batches are seeded on-chain (`SeedDemo`), and a real
-> (non-demo) batch, `GAYO-2026-01`, is registered and verified on the same
-> realm: [batch page](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01) ·
+> The three labeled demo batches are seeded on-chain (`SeedDemo`), and a live
+> non-demo batch registered by the team, `GAYO-2026-01`, went through the
+> normal registration + attestation flow on the same realm and reached
+> `verified` status with four distinct actor accounts and `VerifyChain`
+> returning true. Honestly stated, it is a team exercise of the live flow,
+> not an independent cooperative's harvest: the organizer is the deployer,
+> the actor keys were funded by the deployer, and the four attestations
+> landed within seconds in one session. It proves the live flow works
+> end-to-end; it does not prove independent adoption. Batch and verify pages: [batch page](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01) ·
 > [verify page](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01).
 > Repository: https://github.com/xkreyss-arch/jejakpanen
 > Mainnet deployment is not live yet — it follows the organizer's GNOT batch;
@@ -71,8 +77,8 @@ than the actor assigned to it at registration.
 
 Key properties:
 
-- **Hash-chained history.** The genesis hash binds **every recorded batch
-  field**: code, name, region, variety, harvest date, weight, organizer, all
+- **Hash-chained history.** The genesis hash binds **every hash-bound batch
+  field** — code, name, region, variety, harvest date, weight, organizer, all
   four designated actors, document hash, and creation time. Each attestation
   hash binds the previous hash plus the attestation's stage, actor, location,
   note, document hash, and timestamp. Rewriting any hash-bound field after the
@@ -112,14 +118,18 @@ Key properties:
 - **Machine-readable reads** — `GetBatch`, `GetTimeline`, `VerifyChain`,
   `BatchCount`, `ListCodes` — so cafés, marketplaces, or auditors can integrate
   without scraping HTML.
-- **QR-ready verification.** The static frontend builds a shareable verification
-  link for any batch code; the same link is what a QR code on a coffee bag points
-  to (see [Verifying a batch](#verifying-a-batch)).
+- **Live verification in the browser, no wallet.** The static frontend calls the
+  Onyx testnet RPC directly (`abci_query`, `vm/qeval`) to run the realm's
+  `VerifyChain(code)` and `GetBatch(code)` and shows the live verdict — no
+  wallet, no account, no server of ours in between; if the RPC cannot be
+  reached, the page says so instead of guessing. It also builds the shareable
+  verification link for any batch code — the same link a QR code on a coffee
+  bag points to (see [Verifying a batch](#verifying-a-batch)).
 - **Clearly labeled demo data.** Three demo batches (codes prefixed `DEMO-`, a
-  reserved prefix real batches can never use) are seeded on the live testnet
+  reserved prefix non-demo batches can never use) are seeded on the live testnet
   realm with full timelines and a
   visible **DEMO DATA** label, so judges and first-time users can explore the
-  whole flow without a wallet. Demo data can never masquerade as a real batch.
+  whole flow without a wallet. Demo data can never masquerade as a non-demo batch.
   The exact demo batches (fictional people/cooperatives; real regions,
   varieties, and processes — see `docs/seed-story.md`):
 
@@ -129,7 +139,8 @@ Key properties:
   | `DEMO-TORAJA-01` | Toraja Sapan Washed Lot (Demo) | Sapan, Tana Toraja, South Sulawesi | Arabica S795 | 2026-09-27 | 310 kg |
   | `DEMO-BALI-01` | Kintamani Citrus Washed Lot (Demo) | Kintamani, Bangli, Bali | Arabica Kintamani | 2026-08-16 | 260 kg |
 - **Zero-dependency frontend.** `web/index.html` is a single static file with no
-  build step and no external CDN dependencies.
+  build step and no external CDN dependencies; its only network call is the
+  read-only RPC `vm/qeval` verification above.
 
 ## Why Gno.land — architecture
 
@@ -155,8 +166,10 @@ Gno properties are load-bearing for this design, not incidental:
 ```text
 ┌────────────────────────────┐        ┌──────────────────────────────────┐
 │  web/index.html (static)   │        │  Realm: jejakpanen               │
-│  hero · how it works ·     │ link   │                                  │
-│  demo cards · verify form  │───────▶│  CreateBatch / Attest / Recall   │
+│  hero · how it works ·     │ RPC    │                                  │
+│  demo cards · live verify  │─qeval─▶│  CreateBatch / Attest / Recall   │
+│  (VerifyChain+GetBatch,    │ + link │                                  │
+│   no wallet) + link builder│───────▶│                                  │
 └────────────────────────────┘        │  SeedDemo (deployer-only, once)  │
                                       │  Render / GetBatch / GetTimeline │
   Farmer · Cooperative ·              │  VerifyChain / BatchCount        │
@@ -187,9 +200,9 @@ attestation = SHA-256(prevHash + "|" + code + "|" + stage + "|" + actor + "|"
 
 `VerifyChain(code)` recomputes the genesis hash and every attestation hash from
 stored fields and compares them against the recorded chain. The genesis hash
-therefore binds every recorded batch field — including a designated actor who
-has not attested yet — and the verify page lists those fields next to the exact
-preimage so anyone can re-hash it with any SHA-256 tool.
+therefore binds all of those hash-bound batch fields — including a designated
+actor who has not attested yet — and the verify page lists those fields next
+to the exact preimage so anyone can re-hash it with any SHA-256 tool.
 
 ## Security and trust model
 
@@ -203,9 +216,9 @@ preimage so anyone can re-hash it with any SHA-256 tool.
   `Attest` additionally requires the caller to be exactly the actor assigned to
   the next stage. Stages cannot be skipped or repeated; a completed or recalled
   batch accepts no further attestations.
-- **Demo data cannot impersonate real data.** Demo batches are created once, by
+- **Demo data cannot impersonate non-demo data.** Demo batches are created once, by
   the realm deployer only, carry `Demo=true`, render with a visible DEMO DATA
-  label, and use the reserved `DEMO-` code prefix that real registrations are
+  label, and use the reserved `DEMO-` code prefix that non-demo registrations are
   rejected for using.
 - **Bounded inputs.** Strict caps everywhere (code 4–24 chars from a safe charset;
   name ≤ 80, region/variety ≤ 60, location ≤ 80, note and recall reason ≤ 280
@@ -221,7 +234,7 @@ preimage so anyone can re-hash it with any SHA-256 tool.
   *are* hash-bound). It also cannot prove the physical coffee in a bag is the
   coffee that was attested — that last mile still needs honest actors, seals,
   and spot checks. What it removes is the ability to quietly rewrite the
-  story later.
+  hash-bound story later.
 - **Trust model, stated plainly.** The organizer designates the four actors
   without their on-chain consent and could in principle control all four keys;
   batch codes are first-come, so a code could be squatted. That is why batch
@@ -249,14 +262,16 @@ preimage so anyone can re-hash it with any SHA-256 tool.
    https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/<CODE>
    ```
 
-   Live examples — the real batch
+   Live examples — the live non-demo batch registered by the team
    [verify `GAYO-2026-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01), and the labeled demo batches:
    [verify `DEMO-GAYO-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01) ·
    [verify `DEMO-TORAJA-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-TORAJA-01) ·
    [verify `DEMO-BALI-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-BALI-01)
 
    Or use the verify-by-code form on the [live frontend](https://xkreyss-arch.github.io/jejakpanen/)
-   (source: `web/index.html`), which builds this link for you.
+   (source: `web/index.html`): it verifies the code live against the chain via
+   RPC `vm/qeval` (`VerifyChain` + `GetBatch`, no wallet needed) and builds
+   this link for you.
 3. Read the timeline: who attested each stage, where, when, and with which
    document hash — plus the chain-validity result. A `verified` status means all
    four stages attested in order and the hash chain recomputes cleanly.
@@ -270,13 +285,18 @@ live testnet verify page.
 
 ## Two-minute demo
 
-1. **(0:00)** Open the [live frontend](https://xkreyss-arch.github.io/jejakpanen/) — the problem in one line, and
-   three demo batch cards with full four-stage timelines.
+1. **(0:00)** Open the [live frontend](https://xkreyss-arch.github.io/jejakpanen/) — the problem in one line,
+   three demo batch cards with full four-stage timelines, and a live on-chain
+   verification verdict (RPC `vm/qeval`, no wallet) for the live non-demo
+   batch registered by the team,
+   `GAYO-2026-01`, which runs automatically on page load.
 2. **(0:30)** Click a demo batch (e.g. `DEMO-GAYO-01`). Walk the timeline: farmer registers the harvest,
    cooperative receives it, processor processes it, roaster completes the chain —
    each step attributed to a different designated actor, each linked by hash.
-   (Demo batches are seeded once by the deployer with fictional actors; real
-   batches are attested by each actor signing with their own account.)
+   (Demo batches are seeded once by the deployer with fictional actors;
+   non-demo batches are attested by each designated actor signing with their
+   own account — for `GAYO-2026-01` those were team-held keys, see the status
+   note at the top.)
 3. **(1:15)** Open the `verify/<CODE>` page: chain verdict MATCH, every
    hash-bound field recomputed from its exact preimage. Point out the DEMO
    DATA label and the reserved `DEMO-` prefix.
@@ -285,7 +305,7 @@ live testnet verify page.
 5. **(2:00)** Close on the QR flow: this link is what goes on a real bag.
 
 **Demo video:** [https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4](https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4)
-(105.2 seconds, served as `video/mp4`, opens without login; the same file is
+(115.0 seconds, served as `video/mp4`, opens without login; the same file is
 in this repository at `video/jejakpanen-demo.mp4`).
 
 ## Running locally
@@ -309,8 +329,9 @@ v1.8.1 source tree first — exact recipe and test inventory in
 
 To explore the frontend, open the [live site](https://xkreyss-arch.github.io/jejakpanen/) or
 `web/index.html` in any browser — it is a single static file with no build
-step. Its verification links point at the realm address
-configured in the single `REALM_ADDR` constant at the top of the file.
+step. Its live verification calls the Onyx RPC (`abci_query` · `vm/qeval`)
+for `VerifyChain`/`GetBatch`, and its verification links point at the realm
+address configured in the single `REALM_ADDR` constant in the file.
 
 Testnet reference:
 
@@ -325,12 +346,12 @@ Testnet reference:
 | GitHub repository | https://github.com/xkreyss-arch/jejakpanen |
 | Onyx testnet realm | **LIVE** (GPAS passed, verified 15 Dec 2026) — https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen |
 | Testnet realm path | `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen` |
-| Real batch `GAYO-2026-01` | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01 · verify: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01 |
+| Live non-demo batch (team-registered) `GAYO-2026-01` | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01 · verify: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01 |
 | Demo batch page example | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/DEMO-GAYO-01 |
 | Demo verify page example | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01 |
 | Mainnet realm | Not deployed yet — planned after the organizer's GNOT batch (same deployer key); no link claimed until verified live |
-| Frontend | **LIVE** — https://xkreyss-arch.github.io/jejakpanen/ (HTTP 200; source: `web/index.html`) |
-| Demo video | **LIVE** — https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4 (105.2 s, `video/mp4`; file in repo: `video/jejakpanen-demo.mp4`) |
+| Frontend | **LIVE** — https://xkreyss-arch.github.io/jejakpanen/ (HTTP 200; live on-chain verification via RPC `vm/qeval`, no wallet, plus verification-link builder; source: `web/index.html`) |
+| Demo video | **LIVE** — https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4 (115.0 s, `video/mp4`; file in repo: `video/jejakpanen-demo.mp4`) |
 | DoraHacks submission | `TODO-LIVE` (not submitted yet) |
 
 The testnet links above are live and verified. A mainnet deployment is

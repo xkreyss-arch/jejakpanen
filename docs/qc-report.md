@@ -17,6 +17,7 @@ dan hasil uji ulang. Eskalasi ke Naufal hanya blocker khusus dia (hCaptcha, kepu
 | R0 — test plan adversarial + audit spesifikasi | 15 Des ~08:15 | INTERFACE.md v1 (kode realm belum ada saat putaran ini ditulis) | **NO-GO sementara** — belum ada kode untuk diverifikasi; 2 defect level-spesifikasi (QC-SPEC-1, QC-SPEC-2) harus diputus PM sebelum hash format membeku di deploy |
 | R1 — review kode + probe eksploitasi | 15 Des ~08:21 | jejakpanen.gno 922 baris sha256 `33c9023f…8392`, jejakpanen_test.gno sha256 `8f3e67b5…0429` | **QC GO** untuk gerbang Critical/High: **0 Critical, 0 High** ditemukan. 5 Medium + 4 Low terbuka masuk loop revisi spare (bukan scope baru). Syarat deploy: smoke `Deployer()` pasca-deploy (QC-M5) — bila kosong, vonis deployment itu berbalik NO-GO |
 | R2 — verifikasi perbaikan | 15 Des ~08:25 | jejakpanen.gno 1006 baris sha256 `f8100765…b888`, test sha256 `3cd9b0cc…eb8` | **QC GO** gerbang Critical/High: **0 Critical, 0 High**. QC-M1/M2/M3 + QC-L1 **tertutup terbukti**; QC-M4/M5 terbuka prosedural (gerbang deploy); QC-L2/L3 terbuka Low, QC-L4 tertutup di README, temuan baru QC-L5/L6 Low. Syarat deploy tetap: smoke `Deployer()` (QC-M5) + SeedDemo segera (QC-M4) |
+| R3 — inspeksi adversarial perubahan pasca-R2 | 15 Des ~08:48 | commit `e70b0b8` (terpush, `ls-remote` = HEAD), frontend `web/index.html` = root `index.html` sha256 `58459375…eed3` (hosted byte-identik), README/pack flip-to-live, video regenerasi 105,2 dtk | **QC NO-GO** gerbang Critical/High: **0 Critical, 1 High terbuka (QC-R3-1)** — verdict frontend hijau "✓ MATCH — hash chain verified" untuk batch belum lengkap/recalled, dan status `awaiting_farmer` tak ter-parse sehingga batch 0 atestasi tampil MATCH tanpa detail. 3 Medium + 5 Low baru. Injeksi qeval & XSS dari data chain **tidak ditemukan** (bukti di Hasil R3); secret repo publik bersih; QC-M4/M5/L6 **tertutup terbukti live** |
 
 Vonis R1 berdasarkan bukti yang dijalankan QC sendiri (di bawah), bukan klaim builder.
 Jadwal revisi Naufal: spare hanya untuk revisi temuan; defect Medium di bawah ditargetkan
@@ -187,18 +188,26 @@ membuat test otorisasi hijau palsu, QC waspadai di test builder).
 | QC-SPEC-1 -> QC-M1 | Medium | Genesis hash tak mengikat metadata+aktor; klaim interface berlebihan | R0 baca interface; R1 probe tamper 9 field VerifyChain=true | Desain format hash v1 + wording | PM putus + CORE-FIX | Genesis ikat semua field batch+4 aktor; wording kode/verify/README jujur soal 3 item tak terikat | R2 probe tamper genesis semua false + recompute python cocok | **Tertutup R2** |
 | QC-SPEC-2 | Medium | Preimage ambigu delimiter `\|` di location/note | R0 contoh pasangan; R1 probe pipe/bidi ditolak di input | Encoding tanpa length-prefix | CORE-BUILDER | `\|`+kontrol+bidi ditolak requireClean | Probe R1 panic pesan benar | **Tertutup R1** |
 | QC-SPEC-3 | Low | Status NextStage=0 tak terdefinisi | INTERFACE.md bagian stages | Spesifikasi belum lengkap | CORE-BUILDER | status `awaiting_farmer` | Probe R1 status0 benar | **Tertutup R1** |
-| QC-SPEC-4 -> QC-M4 | Medium | Cap 500 spam-brick + SeedDemo kehabisan slot | R0 analisis; R1/R2 probe cap 498/500/501 | Cap global tanpa reservasi (grep 497: tidak ada di kode) | PM + OPS seed segera | Prosedur deploy: SeedDemo segera pasca-deploy sebelum pengumuman | R2 regresi cap PASS, seed@498 panic bersih tanpa parsial | Terbuka (prosedural) |
+| QC-SPEC-4 -> QC-M4 | Medium | Cap 500 spam-brick + SeedDemo kehabisan slot | R0 analisis; R1/R2 probe cap 498/500/501 | Cap global tanpa reservasi (grep 497: tidak ada di kode) | PM + OPS seed segera | Prosedur deploy: SeedDemo segera pasca-deploy sebelum pengumuman | R2 regresi cap PASS; R3 live: demo createdHeight 1867031 < batch non-demo 1867040, BatchCount=4 | **Tertutup R3** (prosedur terlaksana) |
 | QC-SPEC-5 | Low | Pipe-delimited getter ambigu oleh `\|`/newline di field bebas | Analisis interface (R0) | Format output vs charset input tak selaras | CORE-BUILDER | Penolakan `\|`/kontrol di input | Probe R1 | **Tertutup R1** |
 
 | QC-M2 | Medium | Aktor nol-bech32 + alamat realm diterima, batch beku | Probe R1 panic=false x2 | Shape-check bukan validasi alamat | CORE-FIX | IsValid() + tolak zero + tolak alamat realm (cur.Address()) | R2: 5 alamat buruk x 4 posisi = 20 panic pesan benar, 0 batch bocor | **Tertutup R2** |
 | QC-M3 | Medium | Harvest masa depan 2099 diterima | Probe R1 panic=false | Validasi kalender tanpa batas atas relatif | CORE-FIX | Tolak > chain-today UTC+1 hari | R2 chain 2026-12-15: 15/16 diterima, 17/2027/2099 panic | **Tertutup R2** |
-| QC-M5 | Medium | Capture deployer init belum terbukti on-chain | Deployer()="" di test R1+R2 | Test VM tanpa deployer | OPS/QA smoke pasca-deploy | Query Deployer() wajib = deployer sebelum SeedDemo/pengumuman | Belum bisa diuji sebelum deploy | Terbuka (gerbang deploy) |
+| QC-M5 | Medium | Capture deployer init belum terbukti on-chain | Deployer()="" di test R1+R2 | Test VM tanpa deployer | OPS/QA smoke pasca-deploy | Query Deployer() wajib = deployer sebelum SeedDemo/pengumuman | R3 qeval live: Deployer()=`g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh` = deployer | **Tertutup R3** |
 | QC-L1 | Low | Guard stage renderVerify/GetTimeline | Review R1 | Indeks tanpa guard | CORE-FIX | stageNameSafe + designatedActorSafe | R2 stage 99/-1/4: timeline/verify/batch/home panic=false, MISMATCH+unknown | **Tertutup R2** |
 | QC-L2 | Low | GetBatch/GetTimeline panic code tak dikenal | Probe R2 panic=true x2 | Getter mustBatch vs VerifyChain/Render ramah | CORE-BUILDER/SUB-WRITER | Terdokumentasi di komentar kode; README belum menyebut | R2 terkonfirmasi masih panic | Terbuka Low |
 | QC-L3 | Low | Custody batch recalled = aktor tahap berikut | Probe R1/R2 custody=farmer saat recalled | custodyOf abaikan Recalled | CORE-BUILDER | — | R2 terkonfirmasi (status recalled, custody farmer) | Terbuka Low |
 | QC-L4 | Low | Model kepercayaan organizer/aktor + squatting code | Review R1 | Desain | SUB-WRITER | README 'Trust model, stated plainly' + alamat lengkap di Render | R2 baca README sha b9f0e775 + probe organizer-as-actor diterima | **Tertutup R2** (dokumentasi) |
 | QC-L5 (baru R2) | Low | NextStage=-1 tamper: GetBatch/renderBatch panic via custodyOf Actors[-1]; statusOf default 'verified' | Probe R2 nextStage=-1 panic=true x2, VerifyChain=false | Guard L1 belum mencakup NextStage negatif | CORE-BUILDER (spare opsional) | custodyOf/statusOf guard rentang | Hanya terjangkau tamper state, mutator tak bisa menulisnya | Terbuka Low |
-| QC-L6 (baru R2) | Low | INTERFACE.md:51 'Any tampered field changes recomputed hash' masih berlebihan (recall/demo/height tak terikat) | Baca INTERFACE R2; kode/verify/README sudah jujur | Wording interface tertinggal revisi M1 | PM | Samakan wording interface dengan README honest-limits | — | Terbuka Low |
+| QC-L6 (baru R2) | Low | INTERFACE.md:51 'Any tampered field changes recomputed hash' masih berlebihan (recall/demo/height tak terikat) | Baca INTERFACE R2; kode/verify/README sudah jujur | Wording interface tertinggal revisi M1 | PM | Samakan wording interface dengan README honest-limits | R3: INTERFACE.md:51 kini 'Any tampered hash-bound field… Not hash-bound (declared openly): recall overlay, demo label, block heights' | **Tertutup R3** |
+| QC-R3-1 (baru R3) | **High** | Verdict frontend hijau MATCH untuk batch belum lengkap/recalled; `awaiting_farmer` tak ter-parse | Probe JS terekstrak dari index.html: `parseBatch(awaiting_farmer,0)=null`, status lain OK; `chain===true` -> kotak `ok` hijau + '✓ MATCH — hash chain verified' tanpa syarat status/nextStage/recalled (index.html:1269-1292); VerifyChain batch 0 atestasi = true by construction (recomputeChain genesis-saja) | Verdict hanya dari VerifyChain, bukan status kelengkapan; regex status memuat `roasted` (tak pernah dihasilkan realm) tapi lupa `awaiting_farmer` | PROD-LEAD (kedua salinan index.html, jaga byte-identik) | Tambah `awaiting_farmer`; headline/warna per status: recalled = RECALLED (err/warn), nextStage<4 = 'chain intact so far X/4 — not yet verified' (warn), hijau MATCH-verified hanya status verified + chain true | QC uji ulang probe parse 7 status + baca cabang verdict | **Terbuka — penahan GO** |
+| QC-R3-2 (baru R3) | Medium | Klaim frontend 'any field' + rumus genesis basi | index.html:460 'tampering with any field…makes verification fail', :464 `sha256(code · organizer · doc · time)`, :1277 'Any edited field would have made this fail' — vs 3 item tak terikat (recall/demo/height) + genesis penuh realm:330-341 | Wording frontend tertinggal revisi QC-M1 | PROD-LEAD | 'any hash-bound field' + pengecualian; genesis node sebut semua field batch+aktor | Baca ulang + grep | Terbuka |
+| QC-R3-3 (baru R3) | Medium | Label 'real batch' GAYO-2026-01 menyesatkan | Live GetBatch: organizer = deployer `g1guny…gjh`, dibuat 2026-12-15 01:32:00 UTC, 4 atestasi 01:32:07–01:32:17 UTC (10 dtk), harvest 2026-12-01, 420 kg; STATUS: kunci aktor jp-* didanai deployer. Tak ada bukti kopi/koperasi nyata | Batch non-demo hasil latihan tim disebut 'real' di frontend:624, README, pack §4/§7/§8 | PM + PROD-LEAD + SUB-WRITER/LEAD | Sebut 'live non-demo batch registered by the team (all four actor keys held by the team for this rehearsal)' di semua permukaan | Baca ulang tiga permukaan | Terbuka |
+| QC-R3-4 (baru R3) | Medium | Kepercayaan RPC tak dinyatakan; 'chain's answer, no server in between' berlebihan | index.html:605-606; respons qeval tak bertanda tangan, satu endpoint `rpc.onyx.testnets.gno.land`, frontend tak menghitung ulang hash lokal — operator/endpoint terkompromi bisa memalsukan MATCH | Model kepercayaan verifikasi tak ditulis | PROD-LEAD (+PM putuskan recompute lokal) | Wording 'the Onyx RPC reports…' + nyatakan trust endpoint; opsional recompute lokal dari GetBatch+GetTimeline | Baca ulang | Terbuka |
+| QC-R3-5 (baru R3) | Low | Dokumen basi pasca-flip: pack §7/§11 commit `8c9d096` + 'revision local until PM pushes' (faktanya `e70b0b8` terpush), pack §8 'static page is only a link builder', README/pack tak menyebut verifikasi live qeval frontend (grep qeval = 0), SCRIPT.md caption 'What you are drinking is what was attested' + timing 1:50 tak ada di video aktual (caption terpotong, 105,2 dtk) | ls-remote HEAD=e70b0b8; grep; ffprobe duration=105.200000; make_video.py CAPTIONS | Flip-to-live tak menyapu semua permukaan | SUB-LEAD/WRITER + PROD-VISUAL | Sinkronkan pack/README/SCRIPT dengan keadaan live | Grep ulang | Terbuka Low |
+| QC-R3-6 (baru R3) | Low | Chip status '→ roasted → verified' (index.html:439) — `roasted` bukan status realm; komentar parseBatch soal `\|` di field bebas salah (realm menolak `\|` di input, R1) | statusOf realm:485-501; probe R1 | Label/komentar tertinggal | PROD-LEAD | Chip '→ verified'; betulkan komentar | Baca ulang | Terbuka Low |
+| QC-R3-7 (baru R3) | Low | Kartu cetak/badge diperbarui sebelum hasil RPC: kode tak dikenal tetap tampil 'JejakPanen batch'/'Demo data' (prefix DEMO- saja); race: submit kode invalid saat verifikasi valid berjalan tak menaikkan verifySeq sehingga hasil lama menimpa pesan invalid | index.html updatePrintCard dipanggil sebelum fetch; cabang invalid tak menyentuh verifySeq | Urutan UI | PROD-LEAD | Badge netral sampai verdict; naikkan seq di cabang invalid | Baca cabang kode | Terbuka Low |
+| QC-R3-8 (baru R3) | Low | Dua salinan frontend (root = yang diserve Pages, web/ = 'source' menurut README) risiko drift; STATUS.md publik memuat info ops internal (nama key, faucet, vonis Judgement lama) — bukan secret | sha256 kedua file identik R3 `58459375…eed3`; hosted byte-identik; scan secret bersih | Duplikasi manual | PM/PROD-LEAD | Satu sumber + langkah salin terdokumentasi/cek sha di QA; pertimbangkan pangkas STATUS publik | Cek sha tiap rilis | Terbuka Low |
 
 Detail bukti per defect ada di bagian Hasil R1 di bawah.
 Tidak ada defect yang ditutup berdasarkan klaim builder — hanya setelah QC menjalankan ulang
@@ -400,3 +409,118 @@ tertutup dengan bukti reproduksi QC sendiri; tidak ada defect baru di atas Low.
 Terbuka: 2 Medium prosedural/gerbang-deploy (M4 seed-segera, M5 smoke Deployer —
 keduanya wajib dieksekusi OPS/QA saat deploy, kegagalan M5 membalikkan vonis
 deployment) + 4 Low (L2, L3, L5, L6) masuk loop revisi spare, bukan penahan deploy.
+
+## Hasil R3 (15 Des ~08:48 WIB) — inspeksi adversarial perubahan pasca-R2, bukti mentah
+
+Objek: commit `e70b0b8` (`git ls-remote origin HEAD` = `e70b0b8ffda3…`, terpush);
+`web/index.html` dan root `index.html` byte-identik, sha256
+`58459375fbd8a3a29e5c436b5b09f1957039c07d142eafb7414c1efa1c83eed3`, dan salinan
+hosted https://xkreyss-arch.github.io/jejakpanen/ terunduh QC byte-identik
+(200, text/html, 68.645 byte, sha sama). Realm tidak berubah sejak R2; yang
+diperiksa: interpolasi qeval, XSS data chain -> DOM, klaim README/pack/video vs
+bukti live, secret repo publik. QC tidak mengedit file divisi lain, tidak push.
+
+### Injeksi ekspresi qeval via kode batch — TIDAK DITEMUKAN
+
+Kode hanya mencapai interpolasi `jejakpanen.<fn>("CODE")` (index.html:1015-1020)
+setelah `normalizeCode` (trim+uppercase) lolos `CODE_RE=/^[A-Z0-9-]{4,24}$/`
+(index.html:955-963); `fnName` hanya literal hardcoded `VerifyChain`/`GetBatch`,
+`REALM_ADDR` konstanta. Probe node QC mengekstrak fungsi asli dari file:
+`DEMO-GAYO-01")`, `x");SeedDemo();//`, backslash, spasi, newline, tab, kutip,
+NUL, fullwidth — semua `valid=false`; yang lolos hanya bentuk aman
+(` demo-gayo-01` -> `DEMO-GAYO-01`; `ßßßß`->`SSSSSSSS`, `ﬀﬀ`->`FFFF` hasil
+uppercase Unicode tetap [A-Z]). `btoa(expr)` aman karena expr ASCII murni.
+Kontrol langsung ke RPC (di luar frontend): payload kutip menghasilkan error
+parse realm (`string literal not terminated`), bukan eksekusi — dan qeval
+memang read-only tanpa kunci pengguna, jadi permukaan injeksi frontend tertutup.
+
+### XSS dari data chain ke DOM — TIDAK DITEMUKAN
+
+`grep -c innerHTML|outerHTML|insertAdjacentHTML|document.write` = **0**.
+Semua data chain (name/region/variety/recallReason/headHash/pesan error RPC/
+proof line) masuk lewat `el()` yang memakai `textContent` (index.html:882)
+atau `createTextNode`; href dibangun dari base konstanta +
+`encodeURIComponent(code)`, `rel=noopener`. Probe: nama
+`<script>alert(1)</script>` ter-parse sebagai string data biasa dan hanya bisa
+tampil sebagai teks. `parseQevalBool` ketat (`(true bool)` persis; `true` dan
+`(true bool) evil` -> null). Sisa risiko spoofing bukan XSS melainkan semantik
+verdict (QC-R3-1) dan kepercayaan endpoint RPC (QC-R3-4).
+
+### QC-R3-1 (High) — verdict MATCH hijau untuk batch belum lengkap/recalled
+
+Reproduksi (fungsi asli diekstrak dari index.html, dijalankan node):
+`parseBatch` untuk status `registered/in_transit/processing/verified/recalled`
+-> objek benar; **`awaiting_farmer` (nextStage 0) -> `null`** karena regex
+status (index.html:1109) memuat `roasted` — status yang tidak pernah dihasilkan
+`statusOf` (realm:485-501) — dan melupakan `awaiting_farmer`. Sementara itu
+`VerifyChain` batch 0 atestasi = true by construction (`recomputeChain`
+genesis-saja, realm:362-392), dan cabang `chain===true` (index.html:1269-1292)
+selalu menampilkan kotak hijau `ok` + "✓ MATCH — hash chain verified live
+on-chain" tanpa syarat status/nextStage. Akibatnya batch yang baru didaftarkan
+organizer (0 atestasi petani, aktor bisa kunci sendiri) tampil MATCH hijau dan
+detailnya hilang ("Batch details could not be loaded (unparseable GetBatch
+reply)"); batch 1-3 tahap juga MATCH hijau (fakta X/4 memang ditampilkan);
+batch **recalled** tetap MATCH hijau dengan peringatan ⚠ di bawah fakta —
+banner recall tidak mengalahkan verdict, berlawanan dengan prinsip QC-HASH-7.
+Ini setara definisi High laporan ini (status VERIFIED bisa dipalsukan tampilannya
+di permukaan konsumen). Belum ada batch live incomplete/recalled (BatchCount=4,
+semua verified) dan QC tidak membuat batch on-chain untuk reproduksi — bukti
+berupa probe fungsi asli + pembacaan cabang verdict. Perbaikan pemilik
+PROD-LEAD di kedua salinan index.html (jaga byte-identik): tambah
+`awaiting_farmer`; verdict per status — recalled: headline RECALLED warna
+err/warn; nextStage<4: warn "chain intact so far (X/4) — not yet verified";
+hijau MATCH-verified hanya bila status `verified` dan chain true.
+
+### Klaim vs bukti live
+
+Terbukti live oleh QC sendiri via `abci_query vm/qeval` ke
+`rpc.onyx.testnets.gno.land:443` (ekspresi persis yang dibangun frontend):
+`VerifyChain` = `(true bool)` untuk DEMO-GAYO-01, DEMO-TORAJA-01, DEMO-BALI-01,
+GAYO-2026-01; kode tak dikenal NOPE-404 -> VerifyChain `(false bool)` +
+GetBatch error `jejakpanen: unknown batch code NOPE-404` (frontend menanganinya
+sebagai "not found", benar); `BatchCount=(4 int)`;
+`ListCodes=DEMO-GAYO-01, DEMO-TORAJA-01, DEMO-BALI-01, GAYO-2026-01`;
+**`Deployer()=g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh` = alamat deployer ->
+QC-M5 tertutup**; demo ter-seed sebelum batch non-demo (createdHeight demo
+1867031 < GAYO 1867040) **-> QC-M4 tertutup prosedural**. GetBatch demo cocok
+README/frontend: nama/region/variety/harvest/weight persis tabel README,
+docHash DEMO-GAYO-01 `6fe0ae13…e0385` persis kartu hero + video, status
+verified, demo=true; catatan timeline frontend cocok verbatim GetTimeline
+ketiga demo. Hosting: frontend 200 byte-identik lokal; video
+https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4 200 `video/mp4`
+4.081.187 byte, ffprobe lokal duration=105.200000, 1280x720 h264+aac, sha256
+`97b73b04…7b7b` sama root & video/; hash di frame video (genesis `19b3…8b8a`,
+tahap `551b…6605`/`4e2c…c7db`/`e681…66fe`, head `715d…6476`) cocok GetTimeline
+live; scene recall berlabel ilustrasi "No live batch is recalled" — benar.
+Realm gnoweb home + verify/GAYO-2026-01 HTTP 200; repo GitHub publik 200.
+Klaim "GPAS passed" tidak bisa diverifikasi QC dari chain saja (realm live
+terbukti; status GPAS tidak di-query) — dicatat belum terverifikasi, bukan palsu.
+
+Klaim yang tidak tahan bukti: QC-R3-2 (frontend "any field" + rumus genesis
+basi vs 3 item tak terikat), QC-R3-3 ("real batch" GAYO-2026-01: organizer =
+deployer, dibuat 2026-12-15 01:32:00 UTC, empat atestasi 01:32:07–01:32:17 UTC,
+kunci aktor didanai deployer menurut STATUS — latihan tim, bukan bukti kopi
+nyata), QC-R3-4 (kepercayaan RPC), QC-R3-5 (pack/README/SCRIPT basi:
+commit `8c9d096`/local-until-push, "only a link builder", qeval tak disebut,
+caption SCRIPT "What you are drinking is what was attested" yang untungnya
+sudah tidak ada di video aktual).
+
+### Secret di repo publik — BERSIH
+
+Scan pola (mnemonic/seed/private-key/password=/api-key=/token GitHub/sk-/AKIA/
+xox) atas seluruh riwayat 3 commit (`git grep` per rev-list) + worktree: hanya
+kena .gitignore anti-secret, checklist QA, dan kalimat "mnemonic tidak dicetak /
+password mode 600 luar repo" — tidak ada nilai kredensial. Daftar file riwayat
+tidak memuat .env/.pem/keystore/keyring. Email commit `xkreyss@gmail.com` dan
+alamat publik deployer memang publik. STATUS.md memuat info ops internal
+(QC-R3-8 Low), bukan secret.
+
+### Vonis R3
+
+**QC NO-GO untuk gerbang Critical/High: 0 Critical, 1 High terbuka (QC-R3-1).**
+Injeksi qeval dan XSS bersih berbukti probe; klaim live inti (realm, demo,
+hosting, video) terbukti; QC-M4/M5/L6 tertutup. Submit menunggu perbaikan
+QC-R3-1 + uji ulang QC (probe parse 7 status + cabang verdict); QC-R3-2/3/4
+Medium dan 5 Low masuk loop revisi yang sama selagi spare ada — terutama
+QC-R3-3 karena juri bisa melihat sendiri organizer=deployer dan atestasi
+10 detik di chain.

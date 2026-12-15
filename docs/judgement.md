@@ -212,3 +212,74 @@ Proyeksi setelah ketiganya: 34+17+16+18 = **85 — tepat di gerbang, tanpa margi
 Mainnet (bila GNOT tiba) memberi margin technical +1–2. Tanpa perbaikan 1,
 skor tetap ~75 berapa pun bagus produknya. Re-judge wajib dari bukti baru
 (link ter-hosting dibuka JUDGE-1 sendiri) sebelum vonis GO.
+
+---
+
+## Putaran 2 — 15 Des 2026 ~08:48 WIB (re-judge setelah loop revisi, commit e70b0b8)
+
+### Bukti yang dibuka JUDGE-1 sendiri putaran ini
+- **Frontend ter-hosting** https://xkreyss-arch.github.io/jejakpanen/ — dibuka
+  langsung, crawl <1 menit: halaman lengkap (hero, 3 region, trust & limits,
+  FAQ), seksi "Verify by code — live on-chain, right here" menyatakan browser
+  memanggil RPC Onyx `abci_query`/`vm/qeval` untuk `VerifyChain`+`GetBatch`
+  tanpa wallet, dan jujur bila RPC tak terjangkau. Kode `index.html` dibaca
+  polos: `qeval()` ke `rpc.onyx.testnets.gno.land:443/abci_query`, parsing
+  bool/string/GetBatch berjangkar ekor (status/custody/nextStage/headHash),
+  state loading/MATCH/MISMATCH/not-found/RPC-down terpisah dan tidak mengarang
+  vonis, auto-run `verifyCode("GAYO-2026-01")` saat halaman dibuka, tampil
+  status + head hash. Batas bukti: fetch teks tidak mengeksekusi JS, jadi
+  MATCH di frontend tidak teramati langsung oleh JUDGE-1; yang teramati =
+  halaman ter-hosting + kode jalur RPC-nya + vonis chain yang sama di gnoweb.
+- **gnoweb live**: home realm menampilkan 4 batch (3 DEMO berlabel verified
+  4/4 + `GAYO-2026-01` verified 4/4). `verify/GAYO-2026-01`: **Chain verdict
+  MATCH**, genesis + 4 stage MATCH, head hash
+  `d0ff81ccba107719308bfc8215454ab099c9c3935d612e7aa2adb385a0163315`,
+  4 aktor berbeda, preimage persis ditampilkan. `verify/DEMO-GAYO-01` juga
+  MATCH, head `715da2db…6476`, doc hash `6fe0ae13…e0385`.
+- **README** (teks lokal commit e70b0b8, dibaca polos): baris 5 link mencolok
+  Live frontend · Demo video · Live realm; status **LIVE on Onyx, GPAS
+  passed**; mainnet dinyatakan belum live apa adanya. Catatan: halaman
+  GitHub yang ter-fetch JUDGE-1 masih cache crawl 01:32 UTC (commit 945c9ae,
+  README lama "not live yet") — cache fetch, bukan bukti repo; Pages yang
+  melayani frontend+video baru membuktikan push sudah terjadi. PM wajib
+  memastikan tampilan GitHub segar sebelum submit, karena juri membaca repo.
+- **Video publik** https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4
+  — fetch mengembalikan HTTP 200 (tanpa teks terekstrak, wajar untuk mp4).
+  Frame regenerasi diperiksa visual: frame-03 doc hash `6fe0ae13…e0385`
+  persis hash on-chain DEMO-GAYO-01; frame-07 hash tahap
+  `551b…6605 / 4e2c…c7db / e681…66fe / 715d…6476` persis hash gnoweb;
+  frame-06 QR nyata (target verify DEMO-GAYO-01 menurut SCRIPT.md);
+  frame-08 recall dilabeli "EXAMPLE BATCH (illustration)". Tetap ilustrasi
+  animasi, **bukan rekaman layar produk live**.
+- **dorahacks-pack**: placeholder tersisa hanya mainnet (4 kemunculan) —
+  sesuai klaim. Tapi ada sisa basi: §8 masih menyebut frontend "only a link
+  builder" (sudah salah sejak RPC live), §11 masih menyebut commit 8c9d096
+  dan checklist repo belum tercentang. Internal, tapi teks §8 adalah teks
+  paste ke form — jangan paste kalimat yang meremehkan produk sendiri.
+
+### Skor putaran 2
+
+| Dimensi | R1 → R2 | Alasan berbasis bukti |
+|---|---|---|
+| Technical /40 | 32 → **34** | Pembeda yang diminta R1 terbukti ada: frontend membaca chain live via RPC qeval (VerifyChain+GetBatch, tanpa wallet/backend, parsing + error-state jujur, auto-run batch nyata), di atas realm live GPAS, batch nyata 4 aktor MATCH + preimage publik, 19 test adversarial (R1 direproduksi). Ditahan dari 35+: mekanisme inti tetap registry+hash-chain (lebih ringan dari light-client/atomic-swap field 512), belum mainnet, DocHash off-chain tak bisa dicek juri, eksekusi JS frontend tidak teramati langsung oleh fetch teks JUDGE-1. |
+| User appeal /20 | 15 → **17** | Sekarang ada URL yang bisa diklik juri, masalah paham <10 detik, vonis live muncul sendiri tanpa wallet/akun, cerita 3 region spesifik, batas jujur terbaca. Ditahan: belum ada pengguna/partner nyata (aktor batch nyata = kunci tim), onboarding petani/koperasi via gnokey tetap berat, belum mainnet. |
+| Creativity /20 | 15 → **16** | Kategori langka + spesifik Indonesia + passport/QR + verifikasi live di halaman produk sendiri + transparansi preimage. Ditahan: ide mentah provenance on-chain tetap generik; belum ada mekanisme yang hanya bisa ada di proyek ini. |
+| Docs/demo /20 | 13 → **17** | Flip-to-live tuntas: README LIVE + 3 link di atas lipatan, frontend & video ter-hosting publik, video 105,2 dtk ber-caption dengan hash/QR nyata yang cocok gnoweb, pack terisi kecuali mainnet. Ditahan dari 18: video masih ilustrasi animasi, bukan produk bekerja di layar; sisa basi pack §8/§11; cache GitHub yang dilihat JUDGE-1 masih menampilkan README lama (wajib dipastikan segar). |
+| **Total** | 75 → **84/100** | **NO-GO tipis terhadap gerbang 85** — semua dimensi lolos gerbang per-dimensi (technical 34≥30, lain ≥14), total kurang 1. Ini bukan vonis produk jelek: tiga perbaikan R1 terbukti dikerjakan; yang tersisa adalah margin. Menggelembungkan satu dimensi demi angka 85 adalah asal vonis yang dilarang. |
+
+### Perbaikan tercepat berikutnya (urut dampak per jam)
+1. **Sisipkan 20–30 detik rekaman layar nyata ke video** (frontend auto-run
+   GAYO-2026-01 → MATCH + head hash, lalu gnoweb verify MATCH), menggantikan
+   sebagian frame ilustrasi; durasi tetap ≤2 menit. Ini satu-satunya defect
+   docs/demo yang tersisa yang bisa diperbaiki tim sendiri hari ini.
+   Proyeksi jujur: docs 17→18 → **total 85, tepat gerbang.**
+2. **Bersihkan sisa basi pack** (§8 "only a link builder" → sebut RPC live;
+   §11 commit/checklist) + pastikan README GitHub tampil segar (bukan cache
+   lama) sebelum submit. Menit-an; melindungi poin yang sudah ada, bukan
+   menambah.
+3. **Mainnet saat GNOT tiba** (di luar kendali tim): proyeksi technical
+   34→35/36 → margin nyata di atas 85. Jangan diklaim sebelum live.
+
+Re-judge putaran 3 wajib dari bukti baru (video hasil sisipan dibuka
+JUDGE-1 sendiri / mainnet live) sebelum vonis GO. Tanpa perbaikan 1 atau 3,
+skor berdiri 84 — di bawah gerbang, walau semua dimensi lolos.

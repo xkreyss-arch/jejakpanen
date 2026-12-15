@@ -28,11 +28,14 @@ CAPTIONS = [
     "Each handover is attested by exactly the actor whose turn it is — no skipping, no repeats. Farmer, cooperative, processor, roaster.",
     "Every attestation is hash-chained to the one before it. Change a single note afterwards, and the recomputed hash no longer matches.",
     "Anyone can check. Scan the QR on the bag — no account, no app install, just a public link.",
-    "You get the full timeline, and the chain is recomputed in front of you: hash match.",
+    "This is the real product, live: the hosted frontend. No mockup — recorded from xkreyss-arch.github.io/jejakpanen.",
+    "It auto-verifies GAYO-2026-01 against the Onyx testnet: MATCH, head hash d0ff81cc…163315, 4 of 4 stages attested.",
+    "And the same verdict on gnoweb, rendered by the realm itself: chain verdict MATCH, every step recomputed.",
     "If something goes wrong, the organizer can recall a batch — permanently, publicly, with a reason. History is never deleted.",
     "Next: QR cards in every cooperative, photo hashes from the field, and mainnet when the community is ready. JejakPanen — trace the harvest.",
 ]
-DURATIONS = [10, 14, 14, 18, 12, 9, 9, 12, 12]  # seconds, total 110 before xfades
+# 121s before xfades (10 x 0.6s) = 115.0s final. Live segment = 7+8+11 = 26s.
+DURATIONS = [10, 12, 14, 14, 12, 9, 7, 8, 11, 12, 12]
 
 
 def caption(img, text):
@@ -251,7 +254,38 @@ def scene9():
     return img
 
 
-SCENES = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8, scene9]
+def live_scene(png, banner, crop_top):
+    """Real screen capture frame: screenshot from live/ (headless Chromium,
+    1280x720) cropped native-resolution under an honest LIVE banner.
+    scene7 (illustrated MATCH stamp) is retired in favour of these."""
+    img = bg().convert("RGBA")
+    shot = Image.open(os.path.join(HERE, "live", png)).convert("RGB")
+    area_h = (H - 118) - 54  # between banner and caption bar
+    img.paste(shot.crop((0, crop_top, W, crop_top + area_h)), (0, 54))
+    d = ImageDraw.Draw(img, "RGBA")
+    d.rectangle([0, 0, W, 54], fill=(10, 6, 4, 255))
+    d.ellipse([28, 17, 48, 37], fill=RED)
+    d.text((62, 13), banner, font=font(SANS_B, 25), fill=CREAM)
+    return img
+
+
+def scene_live_hero():
+    return live_scene("frontend-top.png",
+                      "LIVE PRODUCT — recorded from the hosted frontend · xkreyss-arch.github.io/jejakpanen", 0)
+
+
+def scene_live_verify():
+    return live_scene("frontend-verify.png",
+                      "LIVE PRODUCT — recorded from the hosted frontend · auto-verify GAYO-2026-01", 60)
+
+
+def scene_live_gnoweb():
+    return live_scene("gnoweb-verify.png",
+                      "LIVE PRODUCT — recorded from gnoweb · onyx.testnets.gno.land :verify/GAYO-2026-01", 20)
+
+
+SCENES = [scene1, scene2, scene3, scene4, scene5, scene6,
+          scene_live_hero, scene_live_verify, scene_live_gnoweb, scene8, scene9]
 
 
 def make_pad(path, seconds):
