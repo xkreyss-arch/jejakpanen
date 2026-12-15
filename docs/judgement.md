@@ -283,3 +283,62 @@ skor tetap ~75 berapa pun bagus produknya. Re-judge wajib dari bukti baru
 Re-judge putaran 3 wajib dari bukti baru (video hasil sisipan dibuka
 JUDGE-1 sendiri / mainnet live) sebelum vonis GO. Tanpa perbaikan 1 atau 3,
 skor berdiri 84 — di bawah gerbang, walau semua dimensi lolos.
+
+---
+
+## Putaran 3 — 15 Des 2026 ~08:54 WIB (re-judge commit de92789)
+
+### Bukti yang dibuka JUDGE-1 sendiri putaran ini
+- **Commit terpush**: `git ls-remote origin HEAD refs/heads/main` →
+  `de92789f5aa34a11cd48d46480f0ce1ecee27709` keduanya, sama HEAD lokal.
+  (Crawl browser GitHub masih cache 01:32 UTC commit 945c9ae — cache, bukan
+  isi repo; ls-remote yang membuktikan. PM tetap wajib memastikan tampilan
+  GitHub segar sebelum submit.)
+- **Video 115,0 dtk** (ffprobe sendiri: h264 1280×720 + aac, 5.230.423 B;
+  URL publik mengembalikan service_status 200). Frame diekstrak dan dilihat
+  visual sendiri: t=70 dtk frontend ter-hosting banner "LIVE PRODUCT —
+  recorded from the hosted frontend"; t=77 dtk frontend auto-verify
+  "✓ MATCH — hash chain verified live on-chain", GAYO-2026-01 verified 4/4,
+  head hash `d0ff81cc…163315`; t=86 dtk gnoweb "Chain verdict: MATCH",
+  genesis + 4 stage MATCH, head hash penuh sama persis. Segmen live 26 dtk
+  (6b–6d per SCRIPT.md) nyata, bukan ilustrasi — penahan R2 gugur.
+  Cacat sisa yang terlihat di frame t=77: label "Batch type: Real batch
+  (not demo)" adalah capture sebelum perbaikan label QC-R3-3; frontend
+  sekarang menulis team-registered (kode dibaca sendiri), README dan pack
+  juga jujur team exercise. Video tidak mengklaim adopsi independen, tapi
+  capture-nya tertinggal satu revisi dari permukaannya sendiri.
+- **Pack §8 diperbaiki**: teks paste kini menyebut frontend membaca chain
+  live via RPC `vm/qeval` (VerifyChain+GetBatch, tanpa wallet) dan batch
+  "live non-demo, team-registered" — kalimat basi "only a link builder"
+  sudah tidak ada. Sisa basi kecil internal: baris ~152 pack masih menyebut
+  commit e70b0b8/"local until PM pushes" (sudah terlewati de92789).
+- **Frontend verdict QC R3** (kode dibaca sendiri): `verdictFor()` hanya
+  memberi hijau MATCH bila chain true + status verified + 4/4 + tidak
+  recalled; chain-true parsial = peringatan "not yet verified", recalled
+  mengalahkan MATCH. Ini menutup jalur vonis hijau palsu untuk batch 0
+  atestasi. Auto-run `verifyCode("GAYO-2026-01")` tetap ada.
+- **Realm live** dibuka lagi: 4 batch, 3 DEMO berlabel verified 4/4 +
+  GAYO-2026-01 verified 4/4. Frontend ter-hosting terbuka (crawl 01:48 UTC,
+  sebelum de92789 — isi QC R3 dibuktikan dari kode commit terpush, bukan
+  crawl). QA PASS diterima sebagai laporan divisi lain, bukan bukti JUDGE-1.
+
+### Skor putaran 3
+
+| Dimensi | R2 → R3 | Alasan berbasis bukti |
+|---|---|---|
+| Technical /40 | 34 → **34** | Verdict frontend kini tidak bisa hijau palsu (parsial/recalled ditangani eksplisit) di atas realm live GPAS, RPC qeval, 19 test adversarial. Tidak naik: mekanisme inti tetap registry+hash-chain, belum mainnet, DocHash off-chain tak bisa dicek juri. |
+| User appeal /20 | 17 → **17** | Tidak berubah material: URL klik-able, vonis live tanpa wallet, cerita 3 region. Label team-registered yang jujur melindungi kepercayaan tapi tidak menambah pengguna; belum ada partner nyata, onboarding gnokey berat. |
+| Creativity /20 | 16 → **16** | Tidak berubah: kategori langka + spesifik Indonesia + passport/QR + preimage transparan; ide mentah provenance tetap generik. |
+| Docs/demo /20 | 17 → **18** | Syarat R2 terpenuhi persis seperti dirumuskan sebelum hasilnya ada: 26 dtk rekaman layar nyata (frontend MATCH + gnoweb MATCH, banner LIVE PRODUCT, head hash cocok) di video 115 dtk ≤2 menit, pack §8 tidak lagi meremehkan produk, label jujur di README/pack/frontend. Ditahan dari 19: capture video masih berlabel lama "Real batch (not demo)", sisa basi commit di pack, belum mainnet. |
+| **Total** | 84 → **85/100** | **GO — tepat di gerbang, tanpa margin.** Total 85≥85, technical 34≥30, dimensi lain 17/16/18 ≥14. Ini bukan penggelembungan: satu-satunya kenaikan adalah docs +1 yang sudah diproyeksikan R2 untuk perbaikan yang kini terbukti ada. |
+
+### Risiko sisa sebelum submit (tidak mengubah vonis, urut dampak)
+1. **Margin nol.** Satu dimensi dinilai juri asli 1 poin lebih rendah =
+   di bawah gerbang internal. Mainnet (bila GNOT tiba) adalah satu-satunya
+   penambah margin nyata (+1–2 technical); jangan diklaim sebelum live.
+2. **Re-capture segmen frontend video** setelah label team-registered
+   ter-deploy di Pages, supaya frame t=77 tidak lagi menulis "Real batch
+   (not demo)" — inkonsistensi yang bisa dibaca juri sebagai klaim berlebih,
+   padahal semua permukaan lain sudah jujur. Murah, melindungi poin docs.
+3. Bersihkan sisa basi pack baris ~152 (commit e70b0b8) dan pastikan
+   tampilan GitHub/README segar (bukan cache 945c9ae) sebelum submit.

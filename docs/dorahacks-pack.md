@@ -134,7 +134,7 @@ Testnet realm path: `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpa
 
 | Field | Value |
 |---|---|
-| Public GitHub repository | https://github.com/xkreyss-arch/jejakpanen (PUBLIC; main at commit `e70b0b8`, PM-verified; this docs revision is local until PM pushes it) |
+| Public GitHub repository | https://github.com/xkreyss-arch/jejakpanen (PUBLIC; main at commit `de92789`, PM-verified; this docs revision is local until PM pushes it) |
 | Testnet deployment (gnoweb) | **LIVE** — https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen (GPAS passed; SeedDemo + live non-demo team-registered batch `GAYO-2026-01` verified) |
 | Testnet realm path | `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen` |
 | Live non-demo batch example (team-registered) | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01 · verify https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01 |
@@ -149,7 +149,7 @@ Testnet realm path: `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpa
 public repo `xkreyss-arch/jejakpanen`, no new account):** the static frontend
 is at https://xkreyss-arch.github.io/jejakpanen/ (verified HTTP 200, 15 Dec 2026) and the demo
 video at https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4 (served as `video/mp4`,
-115.0 s, plays natively in a browser without login). Repo commit `e70b0b8`
+115.0 s, plays natively in a browser without login). Repo commit `de92789`
 is pushed to GitHub main (PM-verified); this pack revision is local until
 the PM pushes it.
 **Will DoraHacks accept it?** The official requirements (§9) demand "a demo
@@ -275,7 +275,7 @@ Schedule anchors: internal submit target **16 Dec 07:00 WIB** → screening/GPAS
 - [x] Testnet deployment live on Onyx — https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen (PM-verified 15 Dec ~08:35 WIB; SeedDemo seeded, live non-demo team-registered batch `GAYO-2026-01` verified)
 - [x] GPAS passed on testnet (package compiles and is live), ahead of the 16 Dec 01:00 UTC cutoff
 - [x] Public repo https://github.com/xkreyss-arch/jejakpanen pushed (main at
-      `e70b0b8`, PM-verified), README complete (what it does, how to use/test, links)
+      `de92789`, PM-verified), README complete (what it does, how to use/test, links)
 - [ ] This Judgement-R2 docs revision (README + this pack) pushed by PM with
       secret scan, and the GitHub README confirmed rendering fresh (not a stale
       cached copy) before submitting
@@ -309,7 +309,7 @@ Schedule anchors: internal submit target **16 Dec 07:00 WIB** → screening/GPAS
   Payout wallet: §8 carries the public testnet/deployer address
   `g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh`; PM confirms the payout wallet before
   final submission.
-- Repo content: repository is public and commit `e70b0b8` is pushed to
+- Repo content: repository is public and commit `de92789` is pushed to
   GitHub main (PM-verified); this Judgement-R2 revision of README + this
   pack is local until PM pushes it (with secret scan) and confirms the
   GitHub README renders fresh. Do not submit DoraHacks before that push is
