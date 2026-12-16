@@ -675,12 +675,14 @@
 
       <div class="print-card" id="print-card" aria-label="Printable verification card">
         <p style="margin:0"><strong>JejakPanen</strong> · batch passport</p>
-        <p class="pc-code" id="pc-code">DEMO-GAYO-01</p>
+        <p class="pc-code" id="pc-code">…</p>
         <p>Scan the trail, not just the label.<br>
-          Open this link to see who handled this coffee,<br>where, and in what order:</p>
+          Point your camera at the code to see who handled<br>this coffee, where, and in what order:</p>
+        <p id="pc-qr-wrap"><img id="pc-qr" src="assets/qr-gayo.svg" width="168" height="168"
+          alt="QR code opening the live checker for this batch on Gno.land mainnet"></p>
         <p class="pc-url" id="pc-url">—</p>
         <p style="font-size:.95rem;font-weight:800;color:var(--leaf)" id="pc-network">Network: Gno.land mainnet</p>
-        <p><span class="demo-badge" style="position:static" id="pc-badge">Demo data</span></p>
+        <p><span class="demo-badge" style="position:static" id="pc-badge">Team-registered batch</span></p>
         <button class="btn ghost small" type="button" id="print-btn">Print this card</button>
         <p style="font-size:.82rem;margin-top:14px">Roasters &amp; cooperatives: print one
           card per sack or retail bag. The code is the key — the chain does the rest.</p>
@@ -1544,6 +1546,10 @@ function updatePrintCard(code) {
   if (!pcCode || !pcUrl) return;
   pcCode.textContent = code;
   pcUrl.textContent = batchUrl(code);
+  /* The printed QR encodes the default batch's deep link only; hide it
+     for any other code so the card never scans to the wrong batch. */
+  const qrWrap = document.getElementById("pc-qr-wrap");
+  if (qrWrap) qrWrap.hidden = code !== NETWORK_CONFIG.defaultCode;
   if (pcBadge) {
     pcBadge.textContent = code.indexOf("DEMO-") === 0 ? "Demo data" : "JejakPanen batch";
   }

@@ -101,10 +101,9 @@ and tampering with any hash-bound field of the recorded history breaks the chain
 > The frontend at https://xkreyss-arch.github.io/jejakpanen/ is mainnet-first
 > (mainnet verdicts primary, testnet only as a labeled archive fallback;
 > hosted publish verified by PM);
-> the demo video is being re-cut from real mainnet screen recordings and
-> will replace the file at the same URL
-> (https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4) — until the
-> re-cut is published, the hosted video is the previous cut.
+> the demo video (107.5 s) is re-cut mostly from real mainnet screen
+> recordings plus one labeled simulated rejection against mainnet, at
+> https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4.
 ---
 
 ## The problem

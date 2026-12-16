@@ -1,45 +1,51 @@
-# JejakPanen — Demo Video Script (English, ≤2:00)
+# JejakPanen — Demo Video Script (English, ≤2:00, mainnet cut)
 
-Rendered demo: `jejakpanen-demo.mp4` (1280×720, 1:55, captioned, no voiceover
-required — narration below is burned in as captions and can be re-recorded as
-voiceover 1:1). Honest labeling: shots 1–6a and 7–8 are illustrations of the
-**demo data, live on the Onyx testnet** (DEMO-GAYO-01); shots 6b–6d (26 s) are
-**real screen captures of the live product** — the hosted frontend and the
-gnoweb verify page for the real (non-demo) batch GAYO-2026-01, banner-labelled
-"LIVE PRODUCT — recorded from …" on screen. No mainnet claim is made.
-Regenerate with `python3 make_video.py` (frames in `frames/`, live captures in
-`live/`, needs ffmpeg + PIL only).
+Rendered demo: `jejakpanen-demo.mp4` (1280×720, 1:47.5, captioned, no
+voiceover required — narration below is burned in as captions).
+Storyboard: `docs/video-mainnet-plan.md`. Regenerate with
+`python3 make_video.py` (frames in `frames-mainnet/`, live captures in
+`live-mainnet/`, needs ffmpeg + PIL only).
 
-| # | Time | Shot (visual) | Narration / caption | Overlay text |
-|---|------|---------------|---------------------|--------------|
-| 1 | 0:00–0:10 | Title card: bean + hash orbit, name, tagline | "This is JejakPanen — 'trace the harvest'. Indonesian coffee, with a memory that cannot be quietly rewritten." | JejakPanen · Trace the harvest · Onyx testnet demo |
-| 2 | 0:09–0:21 | Problem: a bag labeled "Gayo" with question marks; broken chain | "A bag says 'single origin Gayo'. But who picked it, who moved it, who roasted it? Today you just have to trust the label — and labels are easy to fake." | Who picked it? Who moved it? Who roasted it? |
-| 3 | 0:21–0:35 | Create-batch card fills in: DEMO-GAYO-01, region, variety, weight, doc hash | "So we register a batch on Gno.land: origin, variety, harvest date, weight — and the hash of its documents. Four actors are named up front: farmer, cooperative, processor, roaster." | CreateBatch · DEMO-GAYO-01 · DEMO DATA |
-| 4 | 0:34–0:48 | Four stage nodes light up in order with locations/notes | "Then each handover is attested by exactly the actor whose turn it is — no skipping, no repeats. The farmer in Takengon, the cooperative, the wet mill, and finally the Jakarta roaster." | Farmer → Cooperative → Processor → Roaster |
-| 5 | 0:48–0:59 | Hash chain: each attestation box links prev-hash → hash; one field flips red | "Every attestation is hash-chained to the one before it. Change a single note afterwards, and the recomputed hash no longer matches. History here is append-only." | Tamper one field → the chain breaks |
-| 6a | 0:59–1:07 | Phone scans the QR on the bag | "Anyone can check. Scan the QR on the bag — no account, no app install, just a public link." | Scan to verify |
-| 6b | 1:07–1:14 | **LIVE capture:** hosted frontend hero (xkreyss-arch.github.io/jejakpanen) | "This is the real product, live: the hosted frontend. No mockup — recorded from xkreyss-arch.github.io/jejakpanen." | LIVE PRODUCT — recorded from the hosted frontend |
-| 6c | 1:14–1:21 | **LIVE capture:** frontend auto-verify result — "✓ MATCH — hash chain verified live on-chain", head hash `d0ff81cc…163315`, 4/4 stages | "It auto-verifies GAYO-2026-01 against the Onyx testnet: MATCH, head hash d0ff81cc…163315, 4 of 4 stages attested." | LIVE PRODUCT — recorded from the hosted frontend · auto-verify GAYO-2026-01 |
-| 6d | 1:21–1:32 | **LIVE capture:** gnoweb `:verify/GAYO-2026-01` — "Chain verdict: MATCH", head hash `d0ff81ccba107719308bfc8215454ab099c9c3935d612e7aa2adb385a0163315` | "And the same verdict on gnoweb, rendered by the realm itself: chain verdict MATCH, every step recomputed." | LIVE PRODUCT — recorded from gnoweb · onyx.testnets.gno.land :verify/GAYO-2026-01 |
-| 7 | 1:32–1:43 | Recall stamp over a batch card, history still visible | "And if something goes wrong, the organizer can recall a batch — permanently, publicly, with a reason. The history stays readable; it can never be deleted." | RECALLED — visible forever |
-| 8 | 1:43–1:55 | Closing: bean, roadmap chips | "Next: QR cards in every cooperative, photo hashes from the field, and mainnet when the community is ready. JejakPanen — trace the harvest." | Roadmap · JejakPanen |
+Honest labeling: shots 2–5 and 8 (67 s of 107.5 s, 62%) are **real
+captures of the live mainnet product** — hosted frontend
+(xkreyss-arch.github.io/jejakpanen, `?code=GAYO-2026-01` /
+`?code=DEMO-GAYO-01`, verdict MATCH waited for in the DOM before
+capture) and gnoweb mainnet `:batch/GAYO-2026-01` /
+`:verify/GAYO-2026-01`, banner-labelled "LIVE — …". GAYO-2026-01 is a
+team exercise (all four actor keys held by the team — visible on
+screen); no independent-actor or adoption claim is made. Shot 7 is a
+terminal frame rendered from the **verbatim output of a real mainnet
+simulation** run by the PM: `gnokey maketx call Attest GAYO-2026-01
+-simulate only -chainid gnoland-1` from the roaster key, repeating
+the attestation after the chain was already complete. The live
+mainnet realm rejected it — `Data: jejakpanen: batch GAYO-2026-01
+chain is already complete`, `panic: … chain is already complete`,
+`Attest at gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen/jejakpanen.gno:163`,
+suggested gas-wanted 2241780, TX HASH empty. Banner-labelled
+"SIMULATED AGAINST MAINNET — rejected, not broadcast": nothing was
+broadcast and no password is shown. With shot 7, mainnet evidence is
+77 s of 107.5 s (72%): 67 s live captures + 10 s mainnet-simulation
+terminal. Shots 1,
+6, 9, 10 are illustrations; shot 9 (recall) is labelled illustration
+on screen — no live batch is recalled. Closing QR targets
+`https://xkreyss-arch.github.io/jejakpanen/?code=GAYO-2026-01`
+(generated with `assets/qrgen.py`, `live-mainnet/qr-mainnet.png`).
+Previous testnet cut preserved as `jejakpanen-demo-testnet-backup.mp4`.
 
-## Production notes
-- Illustrated frames are generated by `make_video.py` from `../assets/art.py`
-  (same visual identity as the thumbnail); crossfades via ffmpeg `xfade`;
-  background pad is synthesized locally (no licensed music, no paid services).
-- Live captures (`live/frontend-top.png`, `live/frontend-verify.png`,
-  `live/gnoweb-verify.png`, 1280×720) were taken 15 Dec 2026 with headless
-  Chromium from the real hosted frontend
-  (https://xkreyss-arch.github.io/jejakpanen/, after its auto-run verify of
-  GAYO-2026-01 returned MATCH) and the real gnoweb page
-  (https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01).
-  They replace the former illustrated timeline/MATCH-stamp shot. In the video
-  they are cropped at native resolution under the LIVE banner and above the
-  caption bar — no values were edited; MATCH and the head hash are the pages'
-  own rendering, identical on both.
-- To re-record with a real voice: read the Narration column at a calm pace —
-  timings above already fit each shot. Mute the pad track if adding voice.
-- QR in shot 6a is `../assets/qr-verify.png`, target
-  `https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01`
-  (live). Shot 7 recall is labelled an illustration — no live batch is recalled.
+| # | Time | Shot (visual) | Caption (burned in) |
+|---|------|---------------|---------------------|
+| 1 | 0:00–0:03 | Illustration: bean + name, "Live on Gno.land mainnet" | "This coffee bag can prove where it came from." |
+| 2 | 0:03–0:13 | **LIVE** frontend verdict GAYO-2026-01: ✓ MATCH, verified, 4/4, Network: Gno.land mainnet | "No wallet. No account. This check is running live on Gno.land mainnet." |
+| 3 | 0:13–0:22 | **LIVE** frontend "Four hands, four signatures" timeline | "Four people handled this coffee. Each one signed their step, in order." |
+| 4 | 0:22–0:39 | **LIVE** gnoweb mainnet `:batch/GAYO-2026-01` trail (farmer/cooperative attestations) | "The same record, on the public chain explorer. Nobody can quietly edit it later." |
+| 5 | 0:39–0:55 | **LIVE** gnoweb mainnet `:verify/GAYO-2026-01`: Chain verdict MATCH, verified 4/4 | "Every step is sealed to the one before it. Change one word, and the seal breaks." |
+| 6 | 0:55–1:04 | Illustration: hash-chain diagram, tamper breaks seal | "That seal is a hash. It proves the record was not changed — not that the first claim was true." |
+| 7 | 1:04–1:14 | **Mainnet simulation** terminal: roaster repeats Attest GAYO-2026-01 (`-simulate only`, gnoland-1), realm rejects "chain is already complete", TX HASH empty (banner: simulated, not broadcast) | "Try to sign twice? The realm says no — this chain is already complete." |
+| 8 | 1:14–1:26 | **LIVE** frontend DEMO-GAYO-01: ✓ MATCH · DEMO DATA | "Demo batches are labelled DEMO, in public. Real batches never wear that label." |
+| 9 | 1:26–1:36 | Illustration: RECALLED stamp, history readable | "If something goes wrong, a batch can be recalled in public — history is never deleted." |
+| 10 | 1:36–1:48 | Illustration closing: URL + realm path + QR to `?code=GAYO-2026-01` | "Check any bag yourself: xkreyss-arch.github.io/jejakpanen — JejakPanen, trace the harvest." |
+
+Production notes: slow zoompan on every shot, 0.5 s xfades, synthesized
+pad audio (no licensed music, no paid services). Captions 27 px cream
+on near-black (contrast ≫4.5:1), verdict/labels never under the
+caption bar; meaning never by colour alone (MATCH/DEMO/rejected are text).
