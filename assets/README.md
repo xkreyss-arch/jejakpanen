@@ -12,13 +12,20 @@
 ## QR target
 
 ```
-https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01
+https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01
 ```
 
-Live on Onyx testnet (realm deployed, DEMO-GAYO-01 seeded + verified). PNG/SVG verified byte-identical to the encoder output for the URL above. Regenerate anytime with:
+Regenerated for Gno.land mainnet on 16 Dec 2026 after the organizer GNOT
+batch arrived and the realm was deployed to mainnet (same deployer key,
+GPAS passed). At regeneration time SeedDemo was still to be run by the PM
+once the realm enabled, so do not claim DEMO-GAYO-01 is seeded/verified on
+mainnet until that is confirmed live. PNG/SVG modules verified identical
+to the encoder matrix for the URL above, and `test_qrgen.py` round-trip
+passes; a phone scan-test is still required before print/submit use.
+Regenerate anytime with:
 
 ```sh
-cd assets && python3 qrgen.py "https://onyx.testnets.gno.land/r/<ADDR>/jejakpanen:verify/DEMO-GAYO-01" qr-verify.svg qr-verify.png
+cd assets && python3 qrgen.py "https://gno.land/r/<ADDR>/jejakpanen:verify/DEMO-GAYO-01" qr-verify.svg qr-verify.png
 ```
 
 Then re-run `cd ../video && python3 make_video.py` so the demo video shows

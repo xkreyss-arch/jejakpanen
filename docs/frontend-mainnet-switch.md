@@ -1,4 +1,21 @@
-# Frontend mainnet switch — prep done, mainnet NOT live
+# Frontend mainnet switch — EXECUTED locally 16 Dec 2026, NOT yet published
+
+> **Status update (16 Dec 2026 evening, Product Lead frontend):** organizer
+> GNOT arrived (50 GNOT); realm addpkg to mainnet tx
+> `DIkAh8fiY/VQyWfgBLjIY4M/jbEVsEYpMGleMfHF4BI=` at height 2326461; GPAS
+> passed, enabling 2026-12-16T14:16:07Z (21:16 WIB). `NETWORK_CONFIG` in
+> root `index.html` is flipped to Gno.land mainnet (`gnoland-1`,
+> `https://rpc.gno.land:443`, `https://gno.land`, realm path unchanged,
+> `defaultCode`/`teamExerciseCode` = `GAYO-2026-01` team-exercise batch,
+> same code as testnet per PM), static prose updated, Onyx kept only as a
+> labelled archive link in the footer (no automatic fallback), QR assets
+> regenerated to the mainnet verify URL, `web/index.html` re-synced
+> byte-identical, and `docs/frontend-probe.mjs` expectations updated to
+> mainnet (offline probe 27 PASS / 0 FAIL). **Not pushed/published by this
+> task.** SeedDemo is run by the PM after the realm enables, so a live
+> mainnet `VerifyChain` verdict may fail until enable + SeedDemo complete
+> — that is expected, not a frontend defect. The pre-switch procedure and
+> evidence below are kept as the historical record / rollback reference.
 
 Perbaikan audit #5 (docs/audit-lawan.md): frontend mainnet-first prep.
 Status saat dokumen ini ditulis (15 Des 2026): **frontend tetap menunjuk

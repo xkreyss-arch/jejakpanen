@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="JejakPanen — Indonesian coffee provenance with hash-chain attestations on Gno.land. Follow a batch from petani to roaster and verify its trail by code.">
+<meta name="description" content="JejakPanen — Indonesian coffee provenance with hash-chain attestations on Gno.land mainnet. Follow a batch from petani to roaster and verify its trail by code.">
 <title>JejakPanen — Follow Indonesian Coffee From Harvest to Roast</title>
 <style>
   :root{
@@ -27,7 +27,7 @@
   p{margin:0 0 1em}
   a{color:var(--terra-dark)}
   a:hover{text-decoration-thickness:2px}
-  :focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+  :focus-visible{outline:3px solid var(--terra-dark);outline-offset:3px;border-radius:6px}
   .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
   .skip{position:absolute;left:-9999px;top:0;background:var(--espresso);color:#fff;
     padding:10px 16px;z-index:50;border-radius:0 0 10px 0}
@@ -50,7 +50,7 @@
   nav.main{display:flex;gap:22px;align-items:center}
   nav.main a{color:var(--ink);text-decoration:none;font-weight:600;font-size:.96rem}
   nav.main a:hover{color:var(--terra-dark);text-decoration:underline}
-  .btn{display:inline-block;border:2px solid var(--terra);background:var(--terra);color:#fff;
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border:2px solid var(--terra);background:var(--terra);color:#fff;
     font:inherit;font-weight:700;font-size:.98rem;padding:11px 22px;border-radius:999px;
     text-decoration:none;cursor:pointer;transition:background .15s,transform .15s}
   .btn:hover{background:var(--terra-dark);border-color:var(--terra-dark)}
@@ -66,6 +66,11 @@
     background:linear-gradient(180deg,#fdf0d7 0%,var(--cream) 78%)}
   .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:52px;align-items:center;
     position:relative;z-index:2}
+  .mainnet-badge{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:var(--leaf-soft);border:1.5px solid var(--leaf);color:var(--leaf);
+    border-radius:999px;padding:8px 16px;font-weight:800;font-size:1rem;margin:0 0 18px}
+  .mainnet-badge .dot-live{width:11px;height:11px;border-radius:50%;background:var(--leaf);flex:none}
+  .mainnet-badge span{font-weight:600;color:var(--muted);font-size:.92rem}
   .hero .gloss{font-family:var(--serif);font-style:italic;color:var(--leaf);
     font-size:1.12rem;margin-bottom:1.1em}
   .hero-ctas{display:flex;gap:14px;flex-wrap:wrap;margin:26px 0 30px}
@@ -198,12 +203,12 @@
   .verify-row input{flex:1 1 230px;font:inherit;font-family:var(--mono);font-size:1.12rem;
     letter-spacing:.06em;text-transform:uppercase;padding:13px 16px;border:2px solid var(--sand-2);
     border-radius:12px;background:#fff;color:var(--ink)}
-  .verify-row input:focus{border-color:var(--terra);outline:3px solid rgba(201,138,27,.35)}
+  .verify-row input:focus{border-color:var(--terra);outline:3px solid var(--terra-dark);outline-offset:1px}
   .hint{font-size:.9rem;color:var(--muted);margin-top:10px}
-  .network-note{display:inline-block;font-size:.88rem;font-weight:700;color:var(--terra-dark);
-    background:var(--sand);border:1px solid var(--line);border-radius:999px;padding:4px 14px;margin:0 0 14px}
+  .network-note{display:inline-block;font-size:1.02rem;font-weight:800;color:var(--leaf);
+    background:var(--leaf-soft);border:1.5px solid var(--leaf);border-radius:999px;padding:7px 16px;margin:0 0 14px}
   .hint button{font:inherit;font-family:var(--mono);font-size:.86rem;background:var(--sand);
-    border:1px solid var(--line);border-radius:8px;padding:2px 9px;cursor:pointer;color:var(--ink)}
+    border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer;color:var(--ink)}
   .hint button:hover{background:var(--sand-2)}
   .result{margin-top:22px;border-radius:14px;padding:18px 20px;display:none}
   .result.show{display:block}
@@ -214,7 +219,7 @@
     background:rgba(255,255,255,.75);border-radius:9px;padding:10px 13px;margin:10px 0}
   .result-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   .result.loading{background:#fdf0d7;border:1.5px solid var(--gold)}
-  .result .verdict{font-family:var(--serif);font-size:1.28rem;line-height:1.25}
+  .result .verdict{display:block;font-family:var(--serif);font-size:clamp(1.45rem,4vw,1.75rem);line-height:1.2;margin-bottom:.35em;overflow-wrap:anywhere}
   .result .spinner{display:inline-block;width:17px;height:17px;vertical-align:-3px;
     margin-right:9px;border-radius:50%;border:3px solid var(--sand-2);
     border-top-color:var(--terra);animation:jp-spin .8s linear infinite}
@@ -227,6 +232,9 @@
   .live-facts dd.mono,.proof-line{font-family:var(--mono);font-size:.84rem}
   .proof-line{color:var(--muted);margin-top:12px;word-break:break-all}
   @media (prefers-reduced-motion:reduce){.result .spinner{animation:none}}
+  .tech-details{margin-top:16px;max-width:44em}
+  .tech-details summary{font-size:1rem;min-height:44px;display:flex;align-items:center}
+  .result,.passport,.code-line,footer.site{overflow-wrap:anywhere}
   .print-card{background:var(--paper);border:2px dashed var(--sand-2);border-radius:18px;
     padding:26px;text-align:center}
   .print-card .pc-code{font-family:var(--mono);font-size:1.5rem;font-weight:800;
@@ -268,6 +276,25 @@
   }
   @media (max-width:600px){
     section{padding:54px 0}
+    .wrap{padding:0 16px}
+    .site-bar{gap:12px}
+    .brand{font-size:1.12rem;gap:8px}
+    .brand small{font-size:.58rem}
+    nav.main .btn{padding:8px 13px;font-size:.88rem;white-space:nowrap}
+    .hero{padding:48px 0 64px}
+    .hero-ctas .btn{flex:1 1 100%}
+    .passport{padding:20px 18px}
+    .passport-head{flex-wrap:wrap}
+    .verify-row{flex-direction:column}
+    .verify-row input,.verify-row .btn{width:100%;flex:none;min-height:52px}
+    .result{padding:16px}
+    .result-actions .btn{flex:1 1 140px}
+    .live-facts{grid-template-columns:1fr;gap:2px}
+    .live-facts dd{margin-bottom:8px}
+    .tab{flex:1 1 100%;min-height:48px;text-align:left}
+    .tab-panel{border-radius:0 0 18px 18px}
+    .batch-actions .btn{flex:1 1 auto}
+    .print-card{padding:20px 16px}
     .grid-4,.grid-2{grid-template-columns:1fr}
     .tab-panel{padding:22px}
     .hashlink{transform:rotate(90deg);padding:4px 0;margin:0 auto}
@@ -292,7 +319,7 @@
   <div class="wrap site-bar">
     <a class="brand" href="#top" aria-label="JejakPanen home">
       <svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="24" rx="15" ry="20" fill="#a84a24" transform="rotate(18 24 24)"/><path d="M17 8c9 8-5 14 3 22 5 5 8 8 9 12" fill="none" stroke="#fff8ec" stroke-width="3.4" stroke-linecap="round" transform="rotate(18 24 24)"/></svg>
-      <span>JejakPanen<small>Coffee provenance · Gno.land</small></span>
+      <span>JejakPanen<small>Coffee provenance · Mainnet</small></span>
     </a>
     <nav class="main" aria-label="Main">
       <a href="#how">How it works</a>
@@ -308,7 +335,8 @@
 <div class="hero" id="top">
   <div class="wrap hero-grid">
     <div>
-      <p class="eyebrow">Indonesian coffee · hash-chain attestation · Gno.land</p>
+      <p class="eyebrow">Indonesian coffee · from farmer to roaster</p>
+      <p class="mainnet-badge"><span class="dot-live" aria-hidden="true"></span>Live on Gno.land mainnet <span>No wallet needed to check a batch</span></p>
       <h1>Every harvest leaves a trail. Now anyone can follow it.</h1>
       <p class="gloss"><i>Jejak</i> = trail, <i>panen</i> = harvest — JejakPanen is the harvest trail.</p>
       <p class="lede">A bag of Gayo, Toraja, or Kintamani coffee usually asks you to
@@ -593,7 +621,7 @@
         <div id="passport-content"><!-- filled by script; demo data mirrors docs/seed-story.md --></div>
         <noscript><p>The interactive trail needs JavaScript. The three demo codes are
           DEMO-GAYO-01, DEMO-TORAJA-01, and DEMO-BALI-01 — type one into the
-          verifier below, or open it on gnoweb — the realm is live on the Onyx testnet.</p></noscript>
+          verifier below, or open it on gnoweb — the realm is live on Gno.land mainnet.</p></noscript>
       </div>
     </div>
   </div>
@@ -603,20 +631,25 @@
 <section id="verify" aria-labelledby="verify-h" style="background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">Verify by code — live on-chain, right here</p>
+      <p class="eyebrow">Check a coffee batch — free, no wallet</p>
       <h2 id="verify-h">Got a code on a sack or a bag? Follow its trail.</h2>
-      <p class="network-note" id="network-note">Network: Onyx testnet — mainnet pending organizer GNOT batch (not live on mainnet yet)</p>
-      <p>Type the batch code and <strong>this page asks the chain live</strong>:
-        your browser calls the Onyx testnet RPC (<code>abci_query</code>,
+      <p class="network-note" id="network-note">Network: Gno.land mainnet</p>
+      <p>Type the code from a sack or bag and <strong>this page checks the
+        batch's trail live on Gno.land mainnet</strong> — who handled it, in what
+        order, and whether the record still matches. No wallet, no account.
+        If the network can't be reached, the page says so instead of guessing.</p>
+      <details class="tech-details">
+        <summary>How this check works (technical detail)</summary>
+        <p>Your browser calls the Gno.land mainnet RPC (<code>abci_query</code>,
         <code>vm/qeval</code>) to run the realm's <code>VerifyChain(code)</code> and
-        <code>GetBatch(code)</code> — no wallet, no account, no server of ours in
-        between. Stated plainly: the verdict below is what <em>one</em> RPC
-        endpoint (<code>rpc.onyx.testnets.gno.land</code>) reports, and qeval
-        replies are not signed — this page trusts that endpoint to answer
-        honestly and does not recompute the hashes locally. Cross-check on
-        gnoweb (the realm's own verify page, linked with every verdict) or
-        through another RPC endpoint when it matters.
-        If the RPC can't be reached, the page says so instead of guessing.</p>
+        <code>GetBatch(code)</code> — no server of ours in between. Stated plainly:
+        the verdict below is what <em>one</em> RPC endpoint
+        (<code>rpc.gno.land</code>) reports, and qeval replies are not signed —
+        this page trusts that endpoint to answer honestly and does not recompute
+        the hashes locally. Cross-check on gnoweb (the realm's own verify page,
+        linked with every verdict) or through another RPC endpoint when it
+        matters.</p>
+      </details>
     </div>
     <div class="verify-grid">
       <div>
@@ -646,7 +679,7 @@
         <p>Scan the trail, not just the label.<br>
           Open this link to see who handled this coffee,<br>where, and in what order:</p>
         <p class="pc-url" id="pc-url">—</p>
-        <p style="font-size:.82rem;font-weight:700" id="pc-network">Network: Onyx testnet — mainnet pending organizer GNOT batch</p>
+        <p style="font-size:.95rem;font-weight:800;color:var(--leaf)" id="pc-network">Network: Gno.land mainnet</p>
         <p><span class="demo-badge" style="position:static" id="pc-badge">Demo data</span></p>
         <button class="btn ghost small" type="button" id="print-btn">Print this card</button>
         <p style="font-size:.82rem;margin-top:14px">Roasters &amp; cooperatives: print one
@@ -699,8 +732,9 @@
           <li><b>Keys are identities</b><span>An actor is their Gno.land address.
             A lost or shared key is a lost or shared identity; cooperatives
             must guard theirs like a stamp and seal.</span></li>
-          <li><b>Testnet first</b><span>The demo runs on the Onyx testnet. Treat
-            demo batches as a rehearsal of the trail, not a market.</span></li>
+          <li><b>Live on mainnet, demo data labelled</b><span>The realm runs on
+            Gno.land mainnet. Demo batches are still a rehearsal of the trail,
+            not a market — they stay labelled DEMO DATA.</span></li>
         </ul>
       </article>
     </div>
@@ -717,7 +751,7 @@
     <details>
       <summary>Do I need a wallet or an account to verify a batch?</summary>
       <p>No. Verification is a public read: the form above runs
-        <code>VerifyChain</code> and <code>GetBatch</code> against one Onyx RPC
+        <code>VerifyChain</code> and <code>GetBatch</code> against one Gno.land mainnet RPC
         endpoint directly from your browser (its unsigned answer is trusted —
         cross-check on gnoweb when it matters), and the code also opens the batch timeline on
         gnoweb, rendered by the realm itself. Only the four actors and the
@@ -780,8 +814,8 @@
       <div>
         <h3>On-chain &amp; code</h3>
         <ul>
-          <li><a id="footer-realm-link" href="https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen" rel="noopener">Realm on Onyx testnet (gnoweb)</a></li>
-          <li><a href="https://onyx.testnets.gno.land" rel="noopener">Onyx testnet explorer</a></li>
+          <li><a id="footer-realm-link" href="https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen" rel="noopener">Realm on Gno.land mainnet (gnoweb)</a></li>
+          <li><a href="https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen" rel="noopener">Onyx testnet realm (archive)</a></li>
           <li><a href="https://github.com/xkreyss-arch/jejakpanen" rel="noopener">GitHub repository</a></li>
           <li><a href="https://gno.land" rel="noopener">Gno.land</a></li>
         </ul>
@@ -789,7 +823,7 @@
     </div>
     <p class="fineprint">© <span id="year">2026</span> JejakPanen team · Single static page,
       no trackers, no external dependencies. Live verification queries
-      <code>rpc.onyx.testnets.gno.land</code> directly from your browser
+      <code>rpc.gno.land</code> directly from your browser
       (<code>abci_query</code> · <code>vm/qeval</code>); every gnoweb link is built
       from one <code>NETWORK_CONFIG</code> block.</p>
   </div>
@@ -802,48 +836,27 @@
    talks to. Every RPC call and gnoweb link (demo cards, verifier,
    printable QR label card, footer) is derived from this block.
 
-   CURRENT STATE (honest label, shown on the page): Onyx TESTNET.
-   JejakPanen is NOT live on mainnet yet; mainnet deployment is
-   pending the organizer GNOT batch. Do not flip this block early.
-
-   MAINNET SWITCH (only after the realm is deployed + GPAS-passed +
-   smoke-tested on mainnet and the mainnet RPC CORS check passes —
-   full checklist in docs/frontend-mainnet-switch.md): replace the
-   values below with
-     label:       "Gno.land mainnet"
-     shortLabel:  "mainnet"
-     isTestnet:   false
-     chainId:     "gnoland-1"
-     rpcBase:     "https://rpc.gno.land:443"
-     rpcHost:     "rpc.gno.land"
-     gnowebBase:  "https://gno.land"
-     realmPath:   unchanged (same deployer key, same path)
-     statusNote:  "Network: Gno.land mainnet"
-     defaultCode: the verified mainnet non-demo batch code (do NOT
-                  assume the testnet code carries over)
-     teamExerciseCode / teamExerciseNote: set ONLY if that mainnet
-                  batch really is a team exercise (all actor keys held
-                  by the team); set teamExerciseCode to "" if a genuine
-                  independent actor attested, so no team-exercise label
-                  is shown for their batch.
-   then update the static prose that still says "Onyx testnet"
-   (grep -n "Onyx" index.html), confirm no batch code is hard-coded
-   outside this block (grep for the old default code must match
-   only inside NETWORK_CONFIG), regenerate the QR assets, and copy
-   this root file to web/index.html (byte-identical).
+   CURRENT STATE (honest label, shown on the page): Gno.land MAINNET.
+   Switched 16 Dec 2026 after the organizer GNOT batch arrived and the
+   realm was deployed to mainnet with the same deployer key (GPAS
+   passed; see docs/frontend-mainnet-switch.md). The earlier Onyx
+   testnet realm remains only as a labelled archive link in the
+   footer — there is no automatic network fallback. Rollback, if ever
+   needed, is restoring the Onyx values recorded in that document and
+   copying this root file to web/index.html (byte-identical).
    Realm path: gno.land/r/<deployer>/jejakpanen, batch page
    :batch/<CODE>, chain check :verify/<CODE>.
    ===================================================================== */
 const NETWORK_CONFIG = Object.freeze({
-  label: "Onyx testnet",
-  shortLabel: "Onyx testnet",
-  isTestnet: true,
-  chainId: "onyx-1",
-  rpcBase: "https://rpc.onyx.testnets.gno.land:443",
-  rpcHost: "rpc.onyx.testnets.gno.land",
-  gnowebBase: "https://onyx.testnets.gno.land",
+  label: "Gno.land mainnet",
+  shortLabel: "mainnet",
+  isTestnet: false,
+  chainId: "gnoland-1",
+  rpcBase: "https://rpc.gno.land:443",
+  rpcHost: "rpc.gno.land",
+  gnowebBase: "https://gno.land",
   realmPath: "gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen",
-  statusNote: "Network: Onyx testnet — mainnet pending organizer GNOT batch (not live on mainnet yet)",
+  statusNote: "Network: Gno.land mainnet",
   /* Batch verified on arrival (no ?code=) and offered in the hint.
      This is the ONLY place a non-demo batch code is written. */
   defaultCode: "GAYO-2026-01",
@@ -851,7 +864,7 @@ const NETWORK_CONFIG = Object.freeze({
      when the default batch is NOT a team exercise (e.g. a genuine
      independent actor attested with their own key). */
   teamExerciseCode: "GAYO-2026-01",
-  teamExerciseNote: "Live non-demo batch registered by the team — all four actor keys held by the team for this rehearsal",
+  teamExerciseNote: "Live non-demo batch registered by the team — all four actor keys held by the team",
   /* Canonical public URL of this page; used for shareable deep links
      when the page is opened via file:// (origin "null"). */
   publicFrontendUrl: "https://xkreyss-arch.github.io/jejakpanen/"
@@ -1027,6 +1040,8 @@ tabs.forEach(function (tab, i) {
     let next = null;
     if (event.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
     if (event.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+    if (event.key === "Home") next = tabs[0];
+    if (event.key === "End") next = tabs[tabs.length - 1];
     if (next) { event.preventDefault(); selectTab(next.getAttribute("data-batch"), true); }
   });
 });
@@ -1109,7 +1124,7 @@ const submitBtn = document.getElementById("verify-submit");
 /* =====================================================================
    Live on-chain verification — no wallet, no account, no backend.
    The browser talks straight to the configured network's RPC
-   (NETWORK_CONFIG.rpcBase — Onyx testnet today):
+   (NETWORK_CONFIG.rpcBase — Gno.land mainnet):
      GET <rpcBase>/abci_query?path="vm/qeval"&data="<base64 expression>"
      expression = <realmPath>.VerifyChain("CODE")
                or <realmPath>.GetBatch("CODE")
@@ -1364,7 +1379,7 @@ async function verifyCode(raw) {
   const code = normalizeCode(raw);
   if (!isValidCode(code)) {
     showResult("err", function (box) {
-      box.appendChild(el("strong", null, "That code doesn't look right."));
+      box.appendChild(el("strong", "verdict", "That code doesn't look right."));
       box.appendChild(el("p", null,
         "Batch codes are 4–24 characters using only A–Z, 0–9, and hyphens — " +
         "for example DEMO-GAYO-01. Check the code on the sack or bag and try again."));
@@ -1382,9 +1397,8 @@ async function verifyCode(raw) {
     spinner.setAttribute("aria-hidden", "true");
     p.appendChild(spinner);
     p.appendChild(document.createTextNode(
-      'Asking the ' + NETWORK_CONFIG.label +
-      ' RPC from your browser — VerifyChain("' +
-      code + '") + GetBatch("' + code + '")…'));
+      "Checking " + code + " on " + NETWORK_CONFIG.label +
+      " — this takes a few seconds…"));
     box.appendChild(p);
     box.appendChild(el("p", "proof-line",
       "GET " + NETWORK_CONFIG.rpcHost + "/abci_query?path=\"vm/qeval\"" +
@@ -1559,7 +1573,7 @@ if (defaultCodeBtn && NETWORK_CONFIG.defaultCode) {
     defaultCodeHint.textContent =
       NETWORK_CONFIG.teamExerciseCode === NETWORK_CONFIG.defaultCode
         ? "or a live non-demo batch registered by the team (all four " +
-          "actor keys held by the team for this rehearsal):"
+          "actor keys held by the team):"
         : "or the live non-demo batch:";
   }
 } else if (defaultCodeBtn) {

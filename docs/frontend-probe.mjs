@@ -7,7 +7,8 @@
  *   node docs/frontend-probe.mjs           offline checks (default)
  *   node docs/frontend-probe.mjs --live    + read-only live probes:
  *     CORS (Origin: GitHub Pages) on both RPCs, and vm/qeval
- *     VerifyChain(defaultCode) on Onyx and on mainnet. Read-only:
+ *     VerifyChain(defaultCode) on mainnet (active) and Onyx (archive).
+ *     Read-only:
  *     no signing, no broadcast, no state change.
  *
  * The harness extracts the REAL NETWORK_CONFIG and helper functions
@@ -63,18 +64,17 @@ const api = vm.runInContext(
   " deepLinkCode, isValidCode, normalizeCode })", sandbox);
 const cfg = api.NETWORK_CONFIG;
 
-/* --- offline checks: config / honest testnet default --- */
+/* --- offline checks: config / mainnet default (switched 16 Dec 2026) --- */
 check("root and web/index.html byte-identical", html === webHtml);
-check("default is Onyx testnet (label)", cfg.label === "Onyx testnet", cfg.label);
-check("isTestnet true", cfg.isTestnet === true);
-check("chainId onyx-1", cfg.chainId === "onyx-1", cfg.chainId);
-check("RPC is Onyx", cfg.rpcBase === "https://rpc.onyx.testnets.gno.land:443", cfg.rpcBase);
-check("gnoweb is Onyx", cfg.gnowebBase === "https://onyx.testnets.gno.land", cfg.gnowebBase);
-check("statusNote says mainnet pending / not live",
-  /mainnet pending/.test(cfg.statusNote) && /not live on mainnet/.test(cfg.statusNote),
-  cfg.statusNote);
-check("mainnet RPC not active", !cfg.rpcBase.includes("rpc.gno.land"));
-check("realmUrl on Onyx", api.realmUrl().startsWith("https://onyx.testnets.gno.land/r/"), api.realmUrl());
+check("default is Gno.land mainnet (label)", cfg.label === "Gno.land mainnet", cfg.label);
+check("isTestnet false", cfg.isTestnet === false);
+check("chainId gnoland-1", cfg.chainId === "gnoland-1", cfg.chainId);
+check("RPC is mainnet", cfg.rpcBase === "https://rpc.gno.land:443", cfg.rpcBase);
+check("gnoweb is mainnet", cfg.gnowebBase === "https://gno.land", cfg.gnowebBase);
+check("statusNote says Gno.land mainnet",
+  cfg.statusNote === "Network: Gno.land mainnet", cfg.statusNote);
+check("testnet RPC not active", !cfg.rpcBase.includes("testnets"));
+check("realmUrl on mainnet", api.realmUrl().startsWith("https://gno.land/r/"), api.realmUrl());
 check("batchUrl shape", api.batchUrl(cfg.defaultCode).endsWith(":batch/" + cfg.defaultCode));
 check("verifyUrl shape", api.verifyUrl(cfg.defaultCode).endsWith(":verify/" + cfg.defaultCode));
 
@@ -159,13 +159,13 @@ if (process.argv.includes("--live")) {
   } catch (e) { check("qeval VerifyChain(defaultCode) on Onyx = true", false, String(e)); }
   try {
     const main = await qeval("https://rpc.gno.land:443", expr);
-    /* Before mainnet deploy this must be InvalidPkgPathError (realm
-       absent); after a verified mainnet deploy it should be a bool.
-       Either is reported verbatim — the check is that the response
-       is one of those two known states, never silently assumed. */
+    /* After the mainnet deploy this should be a bool once the realm
+       is enabled and seeded; before enable/SeedDemo completes it may
+       still answer InvalidPkgPathError or an unknown-code error.
+       Either known state is reported verbatim — never assumed. */
     const absent = main.includes("InvalidPkgPathError");
     const present = main.includes("bool)");
-    console.log(`INFO mainnet qeval state: ${absent ? "realm absent (InvalidPkgPathError) — switch must NOT be flipped yet" : present ? "realm present" : "unexpected response"}`);
+    console.log(`INFO mainnet qeval state: ${absent ? "realm not yet enabled/seeded (InvalidPkgPathError)" : present ? "realm present" : "unexpected response"}`);
     check("qeval mainnet state is a known state (absent or bool)",
       absent || present, main.slice(0, 200));
   } catch (e) { check("qeval mainnet state is a known state (absent or bool)", false, String(e)); }

@@ -83,3 +83,12 @@ Instruksi 1 klik untuk Naufal:
 - Smoke PASS 7/7. Link: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen
 - Broadcast via bridge lokal 127.0.0.1:26657 CONNECT proxy (GET broadcast 414 untuk tx besar). Bridge dimatikan setelah sesi deploy.
 - Estimasi mainnet dari aktual Onyx: addpkg deposit 5,64 GNOT + fee ~0,054; SeedDemo deposit 2,557 + fee 0,041; batch nyata+4 attest deposit ~0,6-0,9 + fee ~0,06. Total mainnet ~9-9,5 GNOT; siapkan >=11 GNOT bila organizer kirim.
+
+## 8. Deploy mainnet SELESAI (16 Des 2026 20:05-21:20 WIB)
+- Batch GNOT organizer: 50000000ugnot (50 GNOT) di alamat deployer yang sama, akun mainnet 3265153, chain gnoland-1.
+- addpkg tx DIkAh8fiY/VQyWfgBLjIY4M/jbEVsEYpMGleMfHF4BI= height 2326461, gas used 53234804, max-deposit 7000000ugnot. GPAS passed, enabling 2026-12-16T14:16:07Z, qpkgmeta live, Deployer() cocok.
+- SeedDemo tx Fv5TDmZa5G4zdJ/SYl9MgRU2tU6AYhBbLzz1yBbe0fo= height 2327408, storage fee 2557200ugnot.
+- Aktor jp-farmer/coop/processor/roaster didanai 1000000ugnot masing-masing (tx 5SvIWQfwFg5xFsb9bfUaDpqLh+bCdjgG/CfJrRMkuyo=, 4f3jvkpHEO1pTPuzpIQEWnKN33ngU59Bb3rBfuuHHqk=, Vn+UGcMRvK3QUc5aJOKjv9UkRlAcPw/gvfd6T727rbg=, +l1VISOUtIAETrmu1++W5ogdcZn0OkuGC9d9d2zsQxc=).
+- CreateBatch GAYO-2026-01 tx HLeh2IaA/10Lc+Iu+F2SD70FuXjqq4W7KCkIAvZJC6s= height 2327422 storage fee 293700ugnot; Attest farmer lwXRITpE9uUSdSGbt/ivTec5QkZs/DDQN7wqxG1lkxM= h2327427, coop DH4p5nTJY4/4SyyeonmJhZDtBtGU4Lwn2hJeVhBgGHY= h2327429, processor gIb+PPLl0K6x6u4YA5GSX7ok5YRtF0vB2mmeVB9OkAY= h2327430, roaster /Iq3veTsW1jTL6TQlqnRbV4AE0wT/A3VFX5aYSXkG4o= h2327431.
+- Smoke mainnet PASS 7/7; VerifyChain(GAYO-2026-01)=true; BatchCount 4; sisa saldo deployer 37380300ugnot.
+- Catatan: -simulate only addpkg timeout konteks 60 dtk gnokey (kompilasi server); broadcast -simulate skip dengan gas/deposit dari aktual Onyx berhasil. Bridge lokal CONNECT proxy dipakai lagi.

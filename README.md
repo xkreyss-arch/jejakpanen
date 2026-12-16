@@ -4,15 +4,16 @@
 
 ## Judge path — verify in 60 seconds (no wallet)
 
-1. **Open the [live frontend](https://xkreyss-arch.github.io/jejakpanen/).** On load it
-   verifies the live non-demo batch `GAYO-2026-01` against the Onyx testnet chain
-   (RPC `vm/qeval` → `VerifyChain` + `GetBatch`; no wallet, no account). Expect a
-   green MATCH verdict and status `verified` (4/4 stages).
-2. **Cross-check on-chain:** open the batch's
-   [verify page](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01)
+1. **Open the [live frontend deep link](https://xkreyss-arch.github.io/jejakpanen/?code=GAYO-2026-01).**
+   On load it verifies the non-demo batch `GAYO-2026-01` against the Gno.land
+   **mainnet** chain (RPC `vm/qeval` → `VerifyChain` + `GetBatch`; no wallet, no
+   account). Expect a green MATCH verdict and status `verified` (4/4 stages).
+2. **Cross-check on-chain (mainnet):** open the batch's
+   [timeline](https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01)
+   (four attestations in order: farmer, cooperative, processor, roaster) and its
+   [verify page](https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01)
    (every hash-bound field recomputed from its exact preimage, so you can re-hash
-   it yourself) and its
-   [timeline](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01).
+   it yourself).
 3. **Negative test:** type `NOPE-404` into the frontend's verify form. Expect an
    honest "not found" (`VerifyChain` returns false) — the page never invents a
    verdict for a batch that does not exist. (Wrong-actor, out-of-order, and
@@ -25,16 +26,18 @@
   specific claims in a specific order and that no hash-bound field was altered
   afterwards. It does not prove the claims are true, or that the physical coffee
   in a bag is the coffee that was attested.
-- **The non-demo batch is a team exercise.** `GAYO-2026-01` was registered by the
-  team to exercise the live flow: the organizer is the deployer, all four actor
-  keys are held and were funded by the team, and the four attestations landed
-  within seconds in one session. The three `DEMO-` batches are seeded demo data
-  and labeled as such. **Independent adoption is zero** — no independent farmer,
-  cooperative, processor, or roaster uses JejakPanen yet.
-- **Not on mainnet yet.** JejakPanen is live on the Onyx testnet only (GPAS
-  passed). Mainnet deployment waits for the organizer's GNOT batch, due
-  16 Dec 2026 20:00 WIB; we will claim mainnet only after it is deployed and
-  verified live.
+- **The non-demo batch is a team exercise.** `GAYO-2026-01` is registered by the
+  team to exercise the live flow: the organizer is the deployer, and all four
+  actor keys are held and were funded by the team. The three `DEMO-` batches
+  (`DEMO-GAYO-01`, `DEMO-TORAJA-01`, `DEMO-BALI-01`) are seeded demo data,
+  labeled **DEMO DATA** on mainnet and testnet alike. **Independent adoption
+  is zero** — no non-team farmer, cooperative, processor, or roaster has
+  attested on JejakPanen yet, and we claim no adoption beyond this team
+  exercise.
+- **Mainnet is the final version.** JejakPanen is live on Gno.land mainnet
+  (GPAS passed, enabling 2026-12-16T14:16:07Z; deployment link below) — judges
+  should verify against mainnet. The Onyx testnet realm remains available as
+  a labeled archive only.
 - **A document hash does not prove document contents.** Only SHA-256 hashes are
   stored; a hash proves a presented document matches what was recorded, not that
   the document is truthful or complete.
@@ -45,7 +48,7 @@
   and could in principle control all four keys — always compare the organizer
   and actor addresses shown on the batch page before trusting a trail.
 - **Frontend verdicts trust one RPC endpoint.** The frontend reads an unsigned
-  `vm/qeval` response from the Onyx RPC and does not recompute hashes locally;
+  `vm/qeval` response from the mainnet RPC and does not recompute hashes locally;
   step 2 above (the realm's own gnoweb verify page, with open preimages) is the
   independent cross-check.
 
@@ -56,10 +59,13 @@
 | Realm test suite (`gno test`, `gno fmt`/`gno lint` clean) | 19/19 PASS | `realm/TEST-EVIDENCE.md` |
 | QC probe of the hosted frontend verdict functions | 40/40 PASS | `docs/qc-report.md` |
 | QC exhaustive sweep of frontend verdict combinations (chain × status × stage × recalled) | 180 combinations, exactly 1 green | `docs/qc-report.md` |
-| Post-deploy smoke test (RPC, GPAS, package metadata, renders, `VerifyChain`, deployer) | 7/7 PASS | `ops/` smoke script, `STATUS.md` |
-| GPAS approval on Onyx testnet | Passed | Realm live at the link below |
+| Mainnet deployment (`addpkg`, same deployer key as testnet; organizer GNOT batch of 50 GNOT received) | Live, height 2326461, tx `DIkAh8fiY/VQyWfgBLjIY4M/jbEVsEYpMGleMfHF4BI=` | [Mainnet realm](https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen) |
+| GPAS approval on Gno.land mainnet | Passed (enabling 2026-12-16T14:16:07Z) | Mainnet realm link above |
+| Post-deploy smoke test on mainnet (RPC, GPAS, package metadata, renders, `VerifyChain`, deployer) | 7/7 PASS | `ops/smoke-test.sh`, `STATUS.md` |
+| Post-deploy smoke test on Onyx testnet (RPC, GPAS, package metadata, renders, `VerifyChain`, deployer) | 7/7 PASS (testnet) | `ops/` smoke script, `STATUS.md` |
+| GPAS approval on Onyx testnet | Passed (testnet) | Testnet archive link below |
 
-### ▶ [Live frontend](https://xkreyss-arch.github.io/jejakpanen/) · [Demo video (115 s)](https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4) · [Live realm on Onyx testnet](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen)
+### ▶ [Live realm on Gno.land mainnet](https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen) · [Live frontend](https://xkreyss-arch.github.io/jejakpanen/) · [Demo video](https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4) · [Onyx testnet realm (archive)](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen)
 
 JejakPanen is a coffee provenance registry on [Gno.land](https://gno.land). A batch of
 coffee is registered once, then four actors — farmer, cooperative, processor, and
@@ -68,24 +74,37 @@ Every attestation is linked to the previous one with a SHA-256 hash chain, so an
 can verify the full journey of a bag of coffee from a single public page or QR code,
 and tampering with any hash-bound field of the recorded history breaks the chain.
 
-> **Status: LIVE on the Onyx testnet** (verified 15 Dec 2026, GPAS passed).
-> Built for the Gnome Tavern Hackathon.
-> Realm: [https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen)
-> Realm path: `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen`
-> The three labeled demo batches are seeded on-chain (`SeedDemo`), and a live
-> non-demo batch registered by the team, `GAYO-2026-01`, went through the
-> normal registration + attestation flow on the same realm and reached
-> `verified` status with four distinct actor accounts and `VerifyChain`
-> returning true. Honestly stated, it is a team exercise of the live flow,
-> not an independent cooperative's harvest: the organizer is the deployer,
-> the actor keys were funded by the deployer, and the four attestations
-> landed within seconds in one session. It proves the live flow works
-> end-to-end; it does not prove independent adoption. Batch and verify pages: [batch page](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01) ·
-> [verify page](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01).
+> **Status: LIVE on Gno.land mainnet** (GPAS passed, enabling
+> 2026-12-16T14:16:07Z). Built for the Gnome Tavern Hackathon; mainnet is the
+> final version judges should verify against.
+> Mainnet deployment link: https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen
+> Mainnet realm or package path: `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen`
+> Mainnet `addpkg` tx `DIkAh8fiY/VQyWfgBLjIY4M/jbEVsEYpMGleMfHF4BI=` at height
+> 2326461, deployed with the same key as testnet after the organizer's
+> 50 GNOT batch arrived.
+> Testnet (archive): https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen
 > Repository: https://github.com/xkreyss-arch/jejakpanen
-> Mainnet deployment is not live yet — it follows the organizer's GNOT batch;
-> we do not claim a deployment we have not verified.
-
+>
+> **Honest status note:** `SeedDemo` seeded the three labeled `DEMO-`
+> batches on mainnet (tx `Fv5TDmZa5G4zdJ/SYl9MgRU2tU6AYhBbLzz1yBbe0fo=`,
+> height 2327408) and the non-demo batch `GAYO-2026-01` was replicated on
+> mainnet through the normal registration + attestation flow (CreateBatch
+> tx `HLeh2IaA/10Lc+Iu+F2SD70FuXjqq4W7KCkIAvZJC6s=`, height 2327422; four
+> attestations heights 2327427-2327431; `VerifyChain` true; mainnet smoke
+> test 7/7 PASS). `GAYO-2026-01` is a **team exercise**, not an independent
+> cooperative's harvest: the organizer is the deployer and the four actor
+> keys are held and funded by the team. It proves the live flow works
+> end-to-end; it does not prove independent adoption, which is **zero**.
+> Mainnet batch/verify pages:
+> [batch page](https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01) ·
+> [verify page](https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01).
+> The frontend at https://xkreyss-arch.github.io/jejakpanen/ is mainnet-first
+> (mainnet verdicts primary, testnet only as a labeled archive fallback;
+> hosted publish verified by PM);
+> the demo video is being re-cut from real mainnet screen recordings and
+> will replace the file at the same URL
+> (https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4) — until the
+> re-cut is published, the hosted video is the previous cut.
 ---
 
 ## The problem
@@ -175,16 +194,19 @@ Key properties:
 - **Machine-readable reads** — `GetBatch`, `GetTimeline`, `VerifyChain`,
   `BatchCount`, `ListCodes` — so cafés, marketplaces, or auditors can integrate
   without scraping HTML.
-- **Live verification in the browser, no wallet.** The static frontend calls the
-  Onyx testnet RPC directly (`abci_query`, `vm/qeval`) to run the realm's
+- **Live verification in the browser, no wallet.** The static frontend is
+  mainnet-first: it calls the Gno.land mainnet RPC directly (`abci_query`,
+  `vm/qeval`) to run the realm's
   `VerifyChain(code)` and `GetBatch(code)` and shows the live verdict — no
   wallet, no account, no server of ours in between; if the RPC cannot be
   reached, the page says so instead of guessing. It also builds the shareable
   verification link for any batch code — the same link a QR code on a coffee
-  bag points to (see [Verifying a batch](#verifying-a-batch)).
+  bag points to (see [Verifying a batch](#verifying-a-batch)). The Onyx
+  testnet is reachable only as a clearly labeled archive fallback, never as
+  the default verdict.
 - **Clearly labeled demo data.** Three demo batches (codes prefixed `DEMO-`, a
-  reserved prefix non-demo batches can never use) are seeded on the live testnet
-  realm with full timelines and a
+  reserved prefix non-demo batches can never use) are seeded via `SeedDemo`
+  with full timelines and a
   visible **DEMO DATA** label, so judges and first-time users can explore the
   whole flow without a wallet. Demo data can never masquerade as a non-demo batch.
   The exact demo batches (fictional people/cooperatives; real regions,
@@ -312,18 +334,22 @@ to the exact preimage so anyone can re-hash it with any SHA-256 tool.
 
 1. Take the batch code printed on the bag (for example, `DEMO-GAYO-01`,
    `DEMO-TORAJA-01`, or `DEMO-BALI-01` from the demo cards).
-2. Open the verification page on the live Onyx testnet realm
+2. Open the verification page on the live Gno.land **mainnet** realm
    (`g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh`):
 
    ```text
-   https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/<CODE>
+   https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/<CODE>
    ```
 
-   Live examples — the live non-demo batch registered by the team
-   [verify `GAYO-2026-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01), and the labeled demo batches:
-   [verify `DEMO-GAYO-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01) ·
-   [verify `DEMO-TORAJA-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-TORAJA-01) ·
-   [verify `DEMO-BALI-01`](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-BALI-01)
+   Live examples (mainnet) — the non-demo batch registered by the team
+   (team exercise, see the status note at the top)
+   [verify `GAYO-2026-01`](https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01), and the labeled demo batches:
+   [verify `DEMO-GAYO-01`](https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01) ·
+   [verify `DEMO-TORAJA-01`](https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-TORAJA-01) ·
+   [verify `DEMO-BALI-01`](https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-BALI-01)
+
+   Testnet archive (same realm path, for comparison only):
+   [verify `GAYO-2026-01` on Onyx testnet](https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01)
 
    Or use the verify-by-code form on the [live frontend](https://xkreyss-arch.github.io/jejakpanen/)
    (source: `web/index.html`): it verifies the code live against the chain via
@@ -333,19 +359,21 @@ to the exact preimage so anyone can re-hash it with any SHA-256 tool.
    document hash — plus the chain-validity result. A `verified` status means all
    four stages attested in order and the hash chain recomputes cleanly.
 
-**QR codes:** the verification URL above is the QR target for bag labels and café
-counter cards — one static link per batch, no app required to check it. A QR
-asset encoding the `DEMO-GAYO-01` verify URL
-(`https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01`)
-is in `assets/qr-verify.png` / `assets/qr-verify.svg` and resolves to the
-live testnet verify page.
+**QR codes:** the mainnet verification URL above is the QR target for bag
+labels and café counter cards — one static link per batch, no app required
+to check it (e.g.
+`https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01`).
+The QR asset in `assets/qr-verify.png` / `assets/qr-verify.svg` encodes
+that mainnet `DEMO-GAYO-01` verify URL (regenerated for mainnet 16 Dec 2026;
+a phone scan-test is still required before print use — see
+`assets/README.md`).
 
 ## Two-minute demo
 
-1. **(0:00)** Open the [live frontend](https://xkreyss-arch.github.io/jejakpanen/) — the problem in one line,
-   three demo batch cards with full four-stage timelines, and a live on-chain
-   verification verdict (RPC `vm/qeval`, no wallet) for the live non-demo
-   batch registered by the team,
+1. **(0:00)** Open the [live frontend](https://xkreyss-arch.github.io/jejakpanen/?code=GAYO-2026-01) — the problem in one line,
+   three demo batch cards with full four-stage timelines, and a live mainnet
+   on-chain verification verdict (RPC `vm/qeval`, no wallet) for the non-demo
+   batch registered by the team (team exercise),
    `GAYO-2026-01`, which runs automatically on page load.
 2. **(0:30)** Click a demo batch (e.g. `DEMO-GAYO-01`). Walk the timeline: farmer registers the harvest,
    cooperative receives it, processor processes it, roaster completes the chain —
@@ -362,8 +390,9 @@ live testnet verify page.
 5. **(2:00)** Close on the QR flow: this link is what goes on a real bag.
 
 **Demo video:** [https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4](https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4)
-(115.0 seconds, served as `video/mp4`, opens without login; the same file is
-in this repository at `video/jejakpanen-demo.mp4`).
+(served as `video/mp4`, opens without login). The video is being re-cut from
+real mainnet screen recordings and replaces the file at this same URL; until
+the re-cut is published, the hosted file is the previous (testnet-era) cut.
 
 ## Running locally
 
@@ -386,11 +415,18 @@ v1.8.1 source tree first — exact recipe and test inventory in
 
 To explore the frontend, open the [live site](https://xkreyss-arch.github.io/jejakpanen/) or
 `web/index.html` in any browser — it is a single static file with no build
-step. Its live verification calls the Onyx RPC (`abci_query` · `vm/qeval`)
-for `VerifyChain`/`GetBatch`, and its verification links point at the realm
-address configured in the single `REALM_ADDR` constant in the file.
+step. Its live verification calls the mainnet RPC (`abci_query` · `vm/qeval`)
+for `VerifyChain`/`GetBatch` (testnet only as a labeled archive fallback),
+and its verification links point at the realm address configured in the
+single `REALM_ADDR` constant in the file.
 
-Testnet reference:
+Mainnet reference:
+
+- Network: Gno.land mainnet (`gnoland-1`)
+- RPC: `https://rpc.gno.land`
+- gnoweb: `https://gno.land`
+
+Testnet reference (archive):
 
 - Network: Onyx (`onyx-1`)
 - RPC: `https://rpc.onyx.testnets.gno.land:443`
@@ -401,27 +437,28 @@ Testnet reference:
 | What | Link |
 |---|---|
 | GitHub repository | https://github.com/xkreyss-arch/jejakpanen |
-| Onyx testnet realm | **LIVE** (GPAS passed, verified 15 Dec 2026) — https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen |
-| Testnet realm path | `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen` |
-| Live non-demo batch (team-registered) `GAYO-2026-01` | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01 · verify: https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01 |
-| Demo batch page example | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/DEMO-GAYO-01 |
-| Demo verify page example | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01 |
-| Mainnet realm | Not deployed yet — planned after the organizer's GNOT batch (same deployer key); no link claimed until verified live |
-| Frontend | **LIVE** — https://xkreyss-arch.github.io/jejakpanen/ (HTTP 200; live on-chain verification via RPC `vm/qeval`, no wallet, plus verification-link builder; source: `web/index.html`) |
-| Demo video | **LIVE** — https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4 (115.0 s, `video/mp4`; file in repo: `video/jejakpanen-demo.mp4`) |
-| DoraHacks submission | Submitted 15 Dec 2026 — https://dorahacks.io/build/54584 (Under Review; mainnet link to be added after the organizer's GNOT batch) |
+| **Gno.land mainnet realm** | **LIVE** (GPAS passed, enabling 2026-12-16T14:16:07Z; `addpkg` tx `DIkAh8fiY/VQyWfgBLjIY4M/jbEVsEYpMGleMfHF4BI=`, height 2326461) — https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen |
+| Mainnet realm or package path | `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen` |
+| Non-demo batch (team exercise) `GAYO-2026-01`, mainnet | https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/GAYO-2026-01 · verify: https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/GAYO-2026-01 (replicated on mainnet by the team after GPAS enabling; see the status note at the top) |
+| Demo batch page example, mainnet | https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:batch/DEMO-GAYO-01 |
+| Demo verify page example, mainnet | https://gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen:verify/DEMO-GAYO-01 |
+| Onyx testnet realm (archive) | https://onyx.testnets.gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen (GPAS passed on testnet, verified 15 Dec 2026) |
+| Testnet realm path (archive) | `gno.land/r/g1gunyhp08dcg72nrdhtsgzpt92raadzuz7dtgjh/jejakpanen` |
+| Frontend | https://xkreyss-arch.github.io/jejakpanen/ — mainnet-first build ready (live mainnet on-chain verification via RPC `vm/qeval`, no wallet, deep link `?code=<CODE>`, testnet only as labeled archive fallback; source: `web/index.html`); hosted publish verified by PM |
+| Demo video | https://xkreyss-arch.github.io/jejakpanen/jejakpanen-demo.mp4 (`video/mp4`; mainnet re-cut replaces the file at this same URL — until published, the hosted file is the previous cut) |
+| DoraHacks submission | Submitted 15 Dec 2026 — https://dorahacks.io/build/54584 (mainnet update with deployment link + judge path prepared in `docs/dorahacks-mainnet-update.md`) |
 
-The testnet links above are live and verified. A mainnet deployment is
-planned only once gas funding is secured; we will not announce one before
-it exists.
-
+Mainnet is the final version; verify against mainnet. The Onyx testnet realm
+stays up as a labeled archive for comparison. Mainnet smoke-test results are
+recorded in `STATUS.md` once the post-enabling run completes — no mainnet
+smoke PASS is claimed before then.
 ## Roadmap — retention, realistically
 
 Provenance only matters if batches keep flowing through it after the hackathon.
 Our plan is deliberately small and physical-world first:
 
 - **Pilot with one coffee cooperative.** Target: a single Indonesian cooperative
-  registering its real lots for one harvest season — on the order of 20–50
+  registering its real lots on mainnet for one harvest season — on the order of 20–50
   batches — with the four actor accounts held by the actual farmer group,
   cooperative, processor, and a partner roaster. Success is measured in batches
   that reach `verified`, not registrations.
@@ -435,7 +472,7 @@ Our plan is deliberately small and physical-world first:
   verification flow for free. Honest early targets: dozens of active actor
   accounts and hundreds of verifications in the pilot season — not thousands of
   speculative users.
-- **Then, and only then:** mainnet deployment, document-hosting helpers (hash a
+- **Then, and only then:** document-hosting helpers (hash a
   photo in the browser before attesting), printable QR label sheets for
   cooperatives, and read APIs for marketplaces that want a "verified origin"
   badge. No token, no escrow, no marketplace fees are planned — the registry
