@@ -99,7 +99,8 @@ Test and deployment evidence (only what we have actually run):
 | QC exhaustive sweep of frontend verdict combinations (chain × status × stage × recalled) | 180 combinations, exactly 1 green | docs/qc-report.md in the repo |
 | Mainnet deployment (addpkg, same deployer key as testnet) | Live, height 2326461, tx DIkAh8fiY/VQyWfgBLjIY4M/jbEVsEYpMGleMfHF4BI= | Mainnet realm link at the top |
 | GPAS approval on Gno.land mainnet | Passed (enabling 2026-12-16T14:16:07Z) | Mainnet realm link at the top |
-| Post-deploy smoke test on Onyx testnet (RPC, GPAS, package metadata, renders, VerifyChain, deployer) | 7/7 PASS (testnet) | Run record in STATUS.md in the repo (script: ops/smoke-test.sh) |
+| Post-deploy smoke test on Gno.land mainnet (RPC, GPAS, package metadata, renders, VerifyChain, deployer) | 7/7 PASS | docs/qa-mainnet.md and STATUS.md in the repo (script: ops/smoke-test.sh) |
+| Post-deploy smoke test on Onyx testnet | 7/7 PASS (testnet) | Run record in STATUS.md in the repo |
 | GPAS approval on Onyx testnet | Passed (testnet) | Testnet realm link at the top |
 
 ## The problem
